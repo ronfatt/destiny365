@@ -13,7 +13,7 @@ const expressions: Record<Mood, [number, number, number]> = {
   curious: [0.1, 10, -0.09],
   thoughtful: [-0.67, -5, 0.11],
 };
-const box = { x: 370, y: 328, w: 400, h: 424 };
+const sheepBox = { x: 370, y: 328, w: 400, h: 424 };
 function draw(
   c: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -24,7 +24,7 @@ function draw(
   squint: number,
   blink: number,
 ) {
-  const { x, y, w, h } = box;
+  const { x, y, w, h } = sheepBox;
   c.drawImage(img, x, y, w, h, x, y, w, h);
   // Eyelids roll over the visible iris, the outer brow softens less
   // than the inner one when the expression turns sympathetic.
@@ -125,13 +125,57 @@ function draw(
     }
   }
 }
+const monkeyBox = { x: 122, y: 95, w: 120, h: 136 };
+function drawMonkey(
+  c: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  jaw: number,
+  round: number,
+  smile: number,
+  brow: number,
+  squint: number,
+  blink: number,
+) {
+  const { x, y, w, h } = monkeyBox;
+  c.drawImage(img, x, y, w, h, x, y, w, h);
+  for (const center of [160, 205]) {
+    for (let i = -15; i < 15; i++) {
+      const t = i / 15,
+        k = (1 - t * t) ** 2,
+        px = center + i;
+      const close = Math.min(0.97, blink + squint) * Math.min(1, 1.6 * k);
+      const lift = brow * 0.32 * k;
+      const a = 125 - lift + close * 6,
+        b = 134 - lift - close * 3;
+      c.drawImage(img, px, 103, 1, 22, px, 103, 1, a - 103 + 0.3);
+      c.drawImage(img, px, 125, 1, 9, px, a, 1, b - a + 0.3);
+      c.drawImage(img, px, 134, 1, 15, px, b, 1, 149 - b + 0.3);
+    }
+  }
+  for (let i = -32; i < 32; i++) {
+    const px = 182 + i,
+      t = i / 32,
+      seam = 188 + 6 * t * t;
+    const lift = smile * 3 * Math.sin(t * Math.PI) ** 2;
+    const gap = jaw * 10 * Math.max(0, 1 - (i / (18 - round * 5)) ** 2) ** 1.4;
+    const a = seam - lift - gap * 0.12,
+      b = a + gap;
+    c.fillStyle = "#3b181a";
+    c.fillRect(px, a, 1, gap);
+    c.drawImage(img, px, 170, 1, seam - 170, px, 170, 1, a - 170 + 0.35);
+    c.drawImage(img, px, seam, 1, 228 - seam, px, b, 1, 228 - b + 0.35);
+  }
+}
 export default function SageFace({
+  monkey,
   mood,
   sample,
 }: {
+  monkey: boolean;
   mood: Mood;
   sample: RefObject<() => Pose>;
 }) {
+  const box = monkey ? monkeyBox : sheepBox;
   const canvas = useRef<HTMLCanvasElement>(null),
     target = useRef(mood);
   useEffect(() => {
@@ -176,19 +220,28 @@ export default function SageFace({
       if (shut !== blink) dirty = true;
       blink = shut;
       if (!dirty) return;
-      draw(c, img, jaw, round, values[0], values[1], values[2], blink);
+      (monkey ? drawMonkey : draw)(
+        c,
+        img,
+        jaw,
+        round,
+        values[0],
+        values[1],
+        values[2],
+        blink,
+      );
       if (canvas.current) canvas.current.dataset.ready = "true";
     }
     img.onload = () => {
       if (!stopped) id = requestAnimationFrame(animate);
     };
-    img.src = "/master.webp";
+    img.src = monkey ? "/8.webp" : "/master.webp";
     return () => {
       stopped = true;
       cancelAnimationFrame(id);
       c.resetTransform();
     };
-  }, [sample]);
+  }, [sample, monkey]);
   return (
     <canvas
       className="sageFace"
@@ -197,10 +250,10 @@ export default function SageFace({
       width={box.w}
       height={box.h}
       style={{
-        left: (box.x / 1122) * 100 + "%",
-        top: (box.y / 1402) * 100 + "%",
-        width: (box.w / 1122) * 100 + "%",
-        height: (box.h / 1402) * 100 + "%",
+        left: (box.x / (monkey ? 362 : 1122)) * 100 + "%",
+        top: (box.y / (monkey ? 362 : 1402)) * 100 + "%",
+        width: (box.w / (monkey ? 362 : 1122)) * 100 + "%",
+        height: (box.h / (monkey ? 362 : 1402)) * 100 + "%",
       }}
     />
   );

@@ -41,7 +41,7 @@ try {
     const titles = new Set();
     for (const sign of "鼠牛虎兔龙蛇马羊猴鸡狗猪") {
       await click("查看属" + sign + "的分析");
-      if (sign === "羊") await click("今日运势");
+      if (sign === "羊" || sign === "猴") await click("今日运势");
       await page
         .getByText("属" + sign + " · ", { exact: false })
         .first()

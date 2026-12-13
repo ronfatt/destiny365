@@ -564,3 +564,66 @@
 .chartActive button {
   color: var(--champ);
 }
+.monkey .sage {
+  aspect-ratio: 1;
+  background-image: url(/8.webp);
+  translate: -50% -36%;
+  mask-image: linear-gradient(transparent,black 10% 82%, transparent);
+}
+.monkey .gem {
+  top: 20.3%;
+  left: 50.7%;
+}
+.monkey .wheel {
+  top: 81%;
+  width: 26%;
+}
+.monkey .counsel {
+  border-color: #86beef80;
+  background: linear-gradient(145deg, #122e4bf5, #081426fa);
+}
+.pair,
+.duoBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffdea7;
+  font-size: 14px;
+}
+.pair {
+  margin: 1.3rem 0;
+}
+.pair img {
+  width: 48px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #c8a96b;
+}
+.pair svg {
+  width: 16px;
+}
+.pair span {
+  margin-left: auto;
+  text-align: right;
+}
+.handoff .replies {
+  margin-top: 20px;
+}
+.duoBar {
+  border-block: 1px solid #c8a96b55;
+  padding: 10px 0;
+  flex-wrap: wrap;
+}
+.duoRelay {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  font-size: 14px;
+  color: #cbd5e1;
+}
+.duoRelay img {
+  width: 42px;
+  border-radius: 50%;
+  border: 1px solid #c8a96b;
+}

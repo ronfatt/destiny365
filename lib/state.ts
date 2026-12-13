@@ -26,6 +26,7 @@ export type State = {
   disabled: boolean;
 };
 export type View = {
+  handoff?: import("./duo").Host;
   voiceService: import("./performance").VoiceService;
   turn?: import("./guide").Turn;
   pushEnabled: boolean;

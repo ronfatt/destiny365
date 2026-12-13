@@ -33,6 +33,7 @@ export function begin(
   return { step, topic, value };
 }
 export default function BirthTalk({
+  name,
   current,
   update,
   skip,
@@ -42,6 +43,7 @@ export default function BirthTalk({
   busy,
   error,
 }: {
+  name: string;
   current: Interview;
   update: (i: Interview) => void;
   skip: () => void;
@@ -187,7 +189,7 @@ export default function BirthTalk({
             key={step}
             autoComplete="off"
             maxLength={72}
-            aria-label="回复羊大师"
+            aria-label={"回复" + name}
             value={input}
             onChange={(e) => I(e.target.value)}
             placeholder={placeholder[step]}

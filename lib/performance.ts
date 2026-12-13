@@ -1,3 +1,11 @@
+import {
+  discrepancy,
+  stay,
+  invites,
+  arrivals,
+  compare,
+  monkeyWelcome,
+} from "./duo";
 import { ask, invitation } from "./birth-talk";
 import { welcome, paths, roles, correction } from "./guide";
 
@@ -9,6 +17,12 @@ export const farewells = [
 ];
 export const fixedLines = new Set([
   welcome.text,
+  monkeyWelcome,
+  stay,
+  discrepancy,
+  compare,
+  ...Object.values(invites),
+  ...Object.values(arrivals),
   ...Object.values(ask),
   ...Object.values(invitation),
   corrected,

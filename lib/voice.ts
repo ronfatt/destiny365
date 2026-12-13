@@ -77,6 +77,7 @@ export async function synthesize(
   text: string,
   mood: Mood,
   service: Exclude<VoiceService, "device">,
+  monkey = false,
 ) {
   const input = text
     .replace(
@@ -89,10 +90,20 @@ export async function synthesize(
   const eleven = service === "ElevenLabs";
   const url = eleven
     ? "https://api.elevenlabs.io/v1/text-to-speech/" +
-      process.env.ELEVENLABS_VOICE_ID +
+      (monkey &&
+      /^[a-z0-9_-]{6,80}$/i.test(process.env.ELEVENLABS_MONKEY_VOICE_ID || "")
+        ? process.env.ELEVENLABS_MONKEY_VOICE_ID
+        : process.env.ELEVENLABS_VOICE_ID) +
       "?output_format=mp3_44100_128"
     : "https://api.openai.com/v1/audio/speech";
-  const speed = mood === "care" ? 0.87 : mood === "bright" ? 0.98 : 0.93;
+  const speed =
+    monkey && mood !== "care"
+      ? 1.02
+      : mood === "care"
+        ? 0.87
+        : mood === "bright"
+          ? 0.98
+          : 0.93;
   const body = eleven
     ? {
         text: input,
@@ -106,11 +117,15 @@ export async function synthesize(
     : {
         input,
         model: process.env.OPENAI_TTS_MODEL || "gpt-4o-mini-tts",
-        voice: process.env.OPENAI_TTS_VOICE || "cedar",
+        voice: monkey
+          ? process.env.OPENAI_MONKEY_VOICE || "ash"
+          : process.env.OPENAI_TTS_VOICE || "cedar",
         speed,
         response_format: "mp3",
         instructions:
-          "用自然、地道的中文普通话说原文，不加任何词句。你是一位六十多岁的男长者，音色低沉醇厚、松弛、柔和，在茶桌旁对一位熟悉的晚辈轻声说话。像聊家常，句子长短有别，意群之间自然呼吸；别逐字念，别用播音腔或客服腔。" +
+          (monkey
+            ? "用自然的中文普通话说原文，像一位机灵亲切的中年男性朋友，语调轻快有笑意，不要夸张，不加词。"
+            : "用自然、地道的中文普通话说原文，不加任何词句。你是一位六十多岁的男长者，音色低沉醇厚、松弛、柔和，在茶桌旁对一位熟悉的晚辈轻声说话。像聊家常，句子长短有别，意群之间自然呼吸；别逐字念，别用播音腔或客服腔。") +
           direction[mood],
       };
   const headers: Record<string, string> = {

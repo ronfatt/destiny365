@@ -16,7 +16,12 @@ import {
 import type { Turn } from "./guide";
 
 type ProfileChart = ReturnType<typeof chart>;
-type Extras = { chart?: ProfileChart; card?: Draw[number]; lines?: number[] };
+type Extras = {
+  sign?: number;
+  chart?: ProfileChart;
+  card?: Draw[number];
+  lines?: number[];
+};
 export type Dialogue = { q: string; history: { q: string; text: string }[] };
 const lenses = {
   财运: [
@@ -137,7 +142,7 @@ export function fortune(input: Dialogue, extras: Extras = {}) {
   const gz = calendar(anchor, 7).year,
     stem = gz[0],
     branch = branches.indexOf(gz[1]);
-  const sign = c?.sign ?? 7;
+  const sign = c?.sign ?? extras.sign ?? 7;
   const same = sign === branch;
   const dayStem = c?.pillars[2]?.[0];
   const god = dayStem ? LunarUtil.SHI_SHEN[dayStem + stem] : undefined;
@@ -338,7 +343,17 @@ export function repairCase({ history, q }: Dialogue) {
 }
 export function readingText(f: Fortune) {
   const personal = f.scope === "已授权的个人资料";
-  let text = f.year + " 年 · 属" + f.sign + "的" + f.topic + "\n" + f.line;
+  let text =
+    f.year +
+    " 年 · 属" +
+    f.sign +
+    "的" +
+    f.topic +
+    "\n" +
+    (f.sign === "猴" && !personal
+      ? "这一年，可以从你已经会的事里找新用法。"
+      : "") +
+    f.line;
   if (
     personal ||
     f.factors[2].name === "上次完整起卦" ||

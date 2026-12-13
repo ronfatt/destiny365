@@ -43,3 +43,14 @@ for (const mode of ["ElevenLabs", "OpenAI"]) {
   await service.synthesize(guide.welcome.text, "care", mode);
 }
 console.log("Speech providers, mood selection and signed text checks passed");
+process.env.OPENAI_MONKEY_VOICE = "ash";
+process.env.ELEVENLABS_MONKEY_VOICE_ID = "second-voice";
+global.fetch = async (url, req) => {
+  if (url.includes("elevenlabs")) assert.match(url, /second-voice/);
+  else assert.equal(JSON.parse(req.body).voice, "ash");
+  return new Response(new Uint8Array(2048), {
+    headers: { "content-type": "audio/mpeg" },
+  });
+};
+for (const mode of ["ElevenLabs", "OpenAI"])
+  await service.synthesize("你好", "bright", mode, true);

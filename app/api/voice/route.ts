@@ -12,6 +12,7 @@ import { fixedLines } from "../../../lib/performance";
 export const maxDuration = 35;
 const clips = new Map<string, ArrayBuffer>();
 const payload = z.object({
+  monkey: z.boolean().default(false),
   text: z.string().min(1).max(480),
   ticket: z.string().max(100).optional(),
   service: z.enum(["OpenAI", "ElevenLabs"]),
@@ -34,12 +35,12 @@ export async function POST(req: Request) {
         .catch(() => null),
     );
   if (!data || !data.success) return new Response(null, { status: 400 });
-  const { text, mood, ticket, service } = data.data;
+  const { text, mood, ticket, service, monkey } = data.data;
   if (!permitted(text, ticket)) return new Response(null, { status: 403 });
   try {
     if (voiceService(configured((await settings()).body.current)) !== service)
       return new Response(null, { status: 409 });
-    const key = service + mood + text;
+    const key = service + String(monkey) + mood + text;
     let bytes = fixedLines.has(text) ? clips.get(key) : undefined;
     if (!bytes) {
       if (
@@ -49,7 +50,7 @@ export async function POST(req: Request) {
         ))
       )
         return new Response(null, { status: 429 });
-      bytes = await synthesize(text, mood, service);
+      bytes = await synthesize(text, mood, service, monkey);
       if (fixedLines.has(text)) {
         if (clips.size >= 18) clips.delete(clips.keys().next().value!);
         clips.set(key, bytes);

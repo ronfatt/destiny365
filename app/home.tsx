@@ -34,13 +34,16 @@ export default function Home({
   first: Day[];
   initial: number;
 }) {
-  const [quick, Quick] = useState(false);
+  const [quick, Quick] = useState<false | number>(false);
+  const [speaker, speakerName] = useState("");
   const [data, set] = useState<View>(),
     [panel, show] = useState(""),
-    [current, select] = useState(initial),
+    [entry, select] = useState(initial),
     [sound, S] = useState(false),
     [error, E] = useState(""),
     [busy, B] = useState(false);
+  const current = quick === false ? entry : quick;
+  const master = entry === 7 || entry === 8;
   const audio = useRef<AudioContext | null>(null),
     dialog = useRef<HTMLDialogElement>(null),
     lock = useRef(false);
@@ -149,7 +152,7 @@ export default function Home({
   function guardian(i: number) {
     Quick(false);
     show("");
-    if (current !== i) {
+    if (entry !== i) {
       history.pushState(
         {},
         "",
@@ -175,22 +178,25 @@ export default function Home({
   ];
   return (
     <MotionConfig reducedMotion="user">
-      {current === 7 && (
-        <div hidden={quick}>
+      {master && (
+        <div hidden={quick !== false}>
           <Master
+            key={entry}
+            initialHost={entry === 8 ? 8 : 7}
             call={call}
             data={data}
             error={error}
             busy={busy}
             back={() => guardian(-1)}
-            daily={() => {
-              Quick(true);
+            daily={(sign, name) => {
+              speakerName(name);
+              Quick(sign);
               window.scrollTo(0, 0);
             }}
           />
         </div>
       )}
-      <div className="zodiacApp" hidden={current === 7 && !quick}>
+      <div className="zodiacApp" hidden={master && quick === false}>
         <header className="appbar">
           <div className="wrap bar">
             <a
@@ -274,7 +280,11 @@ export default function Home({
                       <img src={"/" + i + ".webp"} alt="" />
                       <div>
                         <strong>{signs[i]}</strong>
-                        <span>{i === 7 ? "与羊大师聊聊" : name}</span>
+                        <span>
+                          {i === 7 || i === 8
+                            ? "与" + signs[i] + "大师聊聊"
+                            : name}
+                        </span>
                         <ChevronRight />
                       </div>
                     </button>
@@ -286,14 +296,14 @@ export default function Home({
             <section className="wrap analysis" key={current}>
               <div className="backbar">
                 {" "}
-                {current === 7 && (
+                {master && (
                   <button
                     onClick={() => {
                       Quick(false);
                       window.scrollTo(0, 0);
                     }}
                   >
-                    返回羊大师
+                    返回{speaker}
                   </button>
                 )}
                 <button onClick={() => guardian(-1)}>

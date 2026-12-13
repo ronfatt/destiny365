@@ -1,4 +1,17 @@
 "use client";
+import {
+  stay,
+  discrepancy,
+  arrivals,
+  invites,
+  compare,
+  monkeyWelcome,
+  hostName,
+  other,
+  declared,
+  type Host,
+} from "../lib/duo";
+import { signs } from "../lib/content";
 import BirthTalk, { begin, birthPrompt, type Interview } from "./birth-talk";
 import {
   invitation,
@@ -58,8 +71,16 @@ const icons = [
   Feather,
 ];
 const key = "goat-conversation-" + year;
-type Memory = { turns: Turn[]; date: string; goal: string; done: boolean };
+type Memory = {
+  host?: Host;
+  sign?: Host;
+  turns: Turn[];
+  date: string;
+  goal: string;
+  done: boolean;
+};
 export default function Master({
+  initialHost,
   call,
   data,
   error,
@@ -72,8 +93,21 @@ export default function Master({
   error: string;
   busy: boolean;
   back: () => void;
-  daily: () => void;
+  initialHost: Host;
+  daily: (sign: number, name: string) => void;
 }) {
+  const [host, changeHost] = useState(initialHost);
+  const [sign, setSign] = useState<Host>(initialHost);
+  const [statedSign, stateSign] = useState<Host>();
+  const [relay, from] = useState<Host>();
+  const [greeting, greet] = useState("");
+  const [offer, invite] = useState<{
+    q: string;
+    confirmed?: Birth | null;
+    compare?: boolean;
+    fromDate?: Host;
+  }>();
+  const name = hostName(host);
   const [interview, askBirth] = useState<Interview>();
   const [birth, setSessionBirth] = useState<Birth>();
   const [turns, set] = useState<Turn[]>([]),
@@ -92,7 +126,18 @@ export default function Master({
   const field = useRef<HTMLInputElement>(null),
     top = useRef<HTMLDivElement>(null),
     lock = useRef(false);
-  const last = turns.at(-1) || welcome;
+  const last = turns.at(-1) || {
+    ...welcome,
+    text: greeting || (host === 8 ? monkeyWelcome : welcome.text),
+  };
+  const lastSign = turns.findLast((t) => t.basis)?.basis?.sign;
+  const chartSign = profileConsent
+    ? birth && lastSign
+      ? signs.indexOf(lastSign)
+      : data?.chart?.sign
+    : undefined;
+  const readingSign =
+    typeof chartSign === "number" && chartSign >= 0 ? chartSign : sign;
   const action = turns
     .slice(
       turns.findLastIndex(
@@ -103,14 +148,27 @@ export default function Master({
   const nextRequest = useRef(0);
   const intro = !turns.length && !pending && !ended;
   const closing = farewells[goal ? 1 : 0];
-  const line = interview ? birthPrompt(interview) : ended ? closing : last.text;
+  const conflict =
+    offer?.fromDate && statedSign && statedSign !== offer.fromDate;
+  const line = conflict
+    ? discrepancy
+    : offer
+      ? offer.compare
+        ? compare
+        : invites[host]
+      : interview
+        ? birthPrompt(interview)
+        : ended
+          ? closing
+          : last.text;
   const mood = pending ? "thoughtful" : feeling(line, ended ? "" : last.q);
   const service = ai ? data?.voiceService || "device" : "device";
   const voice = useVoice(
     pending || transcript ? "" : line,
     mood,
     service,
-    ended || interview ? undefined : last.ticket,
+    ended || interview || offer ? undefined : last.ticket,
+    host === 8,
   );
   const speaking = voice.stage === "playing";
   useEffect(() => {
@@ -129,9 +187,9 @@ export default function Master({
       !field.current?.matches(":focus")
     )
       window.scrollTo({ top: 0, behavior: "instant" });
-  }, [last, ended, transcript, pending, interview]);
+  }, [last, ended, transcript, pending, interview, offer]);
   function append(t: Turn) {
-    set((x) => [...x, t]);
+    set((x) => [...x, { host, ...t }]);
   }
   function clearPersonal() {
     askBirth(undefined);
@@ -146,11 +204,27 @@ export default function Master({
     clearPersonal();
     I("");
     N("");
+    if (sign !== initialHost || host === 8) {
+      void send(topic, undefined, host);
+      return;
+    }
     const start = opening(topic, turns);
     if (start) append(start);
   }
-  async function send(raw: string, confirmed?: Birth | null) {
+  function choose(next: Host) {
+    if (!offer || busy || lock.current) return;
+    const { q, confirmed } = offer;
+    const switched = next !== host;
+    if (offer.fromDate) stateSign(offer.fromDate);
+    from(switched ? host : undefined);
+    invite(undefined);
+    changeHost(next);
+    if (q) void send(q, confirmed, next);
+    else greet(switched ? arrivals[next] : stay);
+  }
+  async function send(raw: string, confirmed?: Birth | null, chosen?: Host) {
     const q = raw.trim();
+    if (!chosen) from(undefined);
     if (!q || lock.current || busy || !data) return;
     I("");
     N("");
@@ -158,7 +232,13 @@ export default function Master({
     if (confirmed === undefined) {
       if (birthLike(q) || /我的生日|生辰|个人命盘|按生日/.test(q)) {
         const parsed = readDate(q, blankBirth);
-        const topic = last.q || "整体运程";
+        const topic = /事业|工作|跳槽/.test(q)
+          ? "事业与工作"
+          : /财运|财富/.test(q)
+            ? "财富与生意"
+            : /感情|爱情/.test(q)
+              ? "爱情与婚姻"
+              : last.q || "整体运程";
         askBirth(
           parsed
             ? {
@@ -169,7 +249,29 @@ export default function Master({
         );
         return;
       }
-      if (intro && Object.hasOwn(invitation, q) && !profileConsent) {
+      const stated = declared(q);
+      if (
+        !chosen &&
+        stated &&
+        !profileConsent &&
+        !/自杀|不想活|轻生|停药|胸痛|自残|想死|活不下去|家暴|想伤人/.test(q)
+      ) {
+        stateSign(stated);
+        setSign(stated);
+        if (stated !== host && stated !== statedSign) {
+          invite({
+            q:
+              intro &&
+              /^(我|本人)?(是|的)?(生肖是?|[属屬])[猴羊](的)?[。！!呀啊吗？?]*$/.test(
+                q,
+              )
+                ? ""
+                : q,
+          });
+          return;
+        }
+      }
+      if (!chosen && intro && Object.hasOwn(invitation, q) && !profileConsent) {
         askBirth(begin(q));
         return;
       }
@@ -187,7 +289,8 @@ export default function Master({
       field.current?.focus();
       return;
     }
-    const scripted = confirmed === undefined ? opening(q, turns) : undefined;
+    const scripted =
+      !chosen && confirmed === undefined ? opening(q, turns) : undefined;
     if (scripted) {
       append(scripted);
       return;
@@ -203,6 +306,13 @@ export default function Master({
       }
       const [r] = await Promise.all([
         call("mentor", {
+          host: chosen ?? host,
+          stated: statedSign,
+          sign,
+          offerSwitch:
+            !chosen &&
+            (confirmed !== undefined ||
+              (profileConsent && !turns.some((t) => t.basis))),
           history: turns.slice(-8).map(({ q, text }) => ({ q, text })),
           q,
           consent: ai,
@@ -214,6 +324,12 @@ export default function Master({
         }),
         new Promise((resolve) => setTimeout(resolve, 950)),
       ]);
+      if (r?.handoff) {
+        askBirth(undefined);
+        nextRequest.current = 0;
+        invite({ q, confirmed, fromDate: r.handoff });
+        return;
+      }
       if (r?.turn) {
         if (confirmed !== undefined) {
           allowProfile(true);
@@ -222,6 +338,12 @@ export default function Master({
         }
         append(r.turn);
       } else if (confirmed === undefined) I(q);
+      else if (chosen) {
+        changeHost(host);
+        askBirth(
+          begin(q, confirmed ? "review" : "offer", confirmed ?? blankBirth),
+        );
+      }
     } finally {
       lock.current = false;
       P("");
@@ -229,6 +351,8 @@ export default function Master({
   }
   function save(target = goal, completed = done) {
     const record = {
+      host,
+      sign: readingSign === 7 || readingSign === 8 ? readingSign : sign,
       date: data?.day.date || "",
       turns,
       goal: target,
@@ -245,6 +369,12 @@ export default function Master({
     }
   }
   function reset() {
+    from(undefined);
+    greet("");
+    invite(undefined);
+    stateSign(undefined);
+    setSign(initialHost);
+    changeHost(initialHost);
     clearPersonal();
     set([]);
     I("");
@@ -256,6 +386,10 @@ export default function Master({
   }
   function resume(m: Memory) {
     clearPersonal();
+    stateSign(undefined);
+    from(undefined);
+    changeHost(m.host ?? initialHost);
+    setSign(m.sign ?? initialHost);
     set(m.turns);
     G(m.goal);
     D(m.done);
@@ -287,6 +421,7 @@ export default function Master({
     <main
       className={
         "sanctum" +
+        (host === 8 ? " monkey" : "") +
         (pending ? " thinking" : "") +
         (input ? " listening" : "") +
         (speaking ? " speaking" : "")
@@ -294,7 +429,12 @@ export default function Master({
     >
       <div className="skyArt" aria-hidden="true">
         <div className="sage">
-          <SageFace mood={mood} sample={voice.sample} />
+          <SageFace
+            key={host}
+            monkey={host === 8}
+            mood={mood}
+            sample={voice.sample}
+          />
           <i className="gem" />
           <div className="wheel" />
         </div>
@@ -321,7 +461,7 @@ export default function Master({
         <button
           onClick={() => {
             voice.enable(false);
-            daily();
+            daily(readingSign, name);
           }}
         >
           <Sun />
@@ -340,11 +480,17 @@ export default function Master({
         </button>
       </div>
       <div className="sanBody">
-        <section className="counsel" aria-label="与羊大师对话" ref={top}>
+        <section
+          className="counsel"
+          aria-label={"与" + name + "对话"}
+          ref={top}
+        >
           <header>
             <div>
-              <small>✦　未 羊　 ·　觉 醒 者</small>
-              <h1>羊大师</h1>
+              <small>
+                ✦　{host === 8 ? "申 猴　 ·　创 造 者" : "未 羊　 ·　觉 醒 者"}
+              </small>
+              <h1>{name}</h1>
             </div>
             <span className="presence">
               <AudioLines />
@@ -353,7 +499,7 @@ export default function Master({
             <button
               title="对话记录"
               aria-label="对话记录"
-              disabled={!!pending || !!interview}
+              disabled={!!pending || !!interview || !!offer}
               onClick={() => {
                 voice.enable(false);
                 T(!transcript);
@@ -386,8 +532,57 @@ export default function Master({
               )}
             </div>
           )}
-          {interview && !pending ? (
+          {offer && !pending ? (
+            <div className="handoff">
+              <div className="pair">
+                <img src={"/" + host + ".webp"} alt={name} />
+                <Sparkles />
+                <img
+                  src={"/" + other(host) + ".webp"}
+                  alt={hostName(other(host))}
+                />
+                <span>
+                  {offer.fromDate ? "按生日 · 农历新年划分" : "你的生肖"} · 属
+                  {signs[offer.fromDate ?? other(host)]}
+                </span>
+              </div>
+              <div className="masterWords" aria-live="polite">
+                {line}
+              </div>
+              <div className="replies">
+                <button disabled={busy} onClick={() => choose(host)}>
+                  {conflict ? "日期没错，按生日看" : "有缘遇见你，就让你看"}
+                  <ChevronRight />
+                </button>
+                <button disabled={busy} onClick={() => choose(other(host))}>
+                  请{hostName(other(host))}来聊聊
+                  <ChevronRight />
+                </button>
+                {!conflict && !offer.compare && (
+                  <button onClick={() => invite({ ...offer, compare: true })}>
+                    你们看出来的会不一样吗？
+                    <ChevronRight />
+                  </button>
+                )}
+              </div>
+              <div className="sanLinks">
+                <button
+                  onClick={() => {
+                    invite(undefined);
+                    if (offer.fromDate) askBirth(begin(offer.q, "calendar"));
+                    else {
+                      stateSign(undefined);
+                      setSign(initialHost);
+                    }
+                  }}
+                >
+                  {offer.fromDate ? "重新核对生日" : "我说错了"}
+                </button>
+              </div>
+            </div>
+          ) : interview && !pending ? (
             <BirthTalk
+              name={name}
               current={interview}
               update={askBirth}
               skip={skipBirth}
@@ -399,14 +594,16 @@ export default function Master({
             />
           ) : transcript ? (
             <div className="log">
-              <h2>{year} 年 · 与羊大师的对话</h2>
+              <h2>{year} 年 · 大师对话</h2>
               {turns.length === 0 && (
                 <p>聊过的内容会出现在这里。只有点保存，才会留到下次。</p>
               )}
               {turns.map((t, i) => (
                 <div key={i}>
                   <b>我 · {t.q}</b>
-                  <p>{t.text}</p>
+                  <p>
+                    {hostName(t.host ?? 7)} · {t.text}
+                  </p>
                   {t.source && <small>{t.source}</small>}
                   {t.action && <p>行动建议 · {t.action}</p>}
                 </div>
@@ -451,7 +648,18 @@ export default function Master({
             </div>
           ) : (
             <>
-              {intro && saved && (
+              {relay && !ended && (
+                <div className="duoRelay">
+                  <img src={"/" + relay + ".webp"} alt="" />
+                  <span>
+                    {hostName(relay)} ·{" "}
+                    {relay === 7
+                      ? "猴老弟，过来坐。给这位朋友出个新点子吧。"
+                      : "羊老兄，轮到你啦。陪这位朋友慢慢理一理吧。"}
+                  </span>
+                </div>
+              )}
+              {intro && saved && !greeting && (
                 <button className="memory" onClick={() => resume(saved)}>
                   继续上次的对话 · {saved.date}
                   <ChevronRight />
@@ -480,6 +688,36 @@ export default function Master({
               </div>
               {!pending && (
                 <>
+                  {!ended &&
+                    (last.basis ||
+                      sign !== initialHost ||
+                      host !== initialHost) && (
+                      <div className="sanLinks duoBar">
+                        <span>
+                          属{signs[readingSign]} ·{" "}
+                          {profileConsent ? "个人解读" : "生肖解读"}
+                        </span>
+                        <button
+                          disabled={busy}
+                          onClick={() => {
+                            from(host);
+                            const next = other(host);
+                            changeHost(next);
+                            if (turns.length)
+                              void send(
+                                "也请" +
+                                  hostName(next) +
+                                  "从另一个角度看看刚才的事",
+                                undefined,
+                                next,
+                              );
+                            else greet(arrivals[next]);
+                          }}
+                        >
+                          听听{hostName(other(host))}怎么说
+                        </button>
+                      </div>
+                    )}
                   {!ended && !profileConsent && (intro || last.basis) && (
                     <button
                       className="askPersonal"
@@ -607,7 +845,7 @@ export default function Master({
                         <input
                           ref={field}
                           maxLength={400}
-                          aria-label="想对羊大师说的话"
+                          aria-label={"想对" + name + "说的话"}
                           placeholder={
                             intro ? "也可以直接告诉我……" : "慢慢说，我在听……"
                           }
@@ -650,8 +888,9 @@ export default function Master({
                                 : "结合我的资料（可选）"}
                             </summary>
                             <p>
-                              默认按羊年生肖解读。选中后，后续对话会使用对应推算结果。启用
-                              AI 时会将这些结果提供给
+                              当前按属{signs[readingSign]}
+                              解读。选中后，后续对话会使用对应推算结果。启用 AI
+                              时会将这些结果提供给
                               OpenAI，原始生日和日记不会发送。取消后可换话题清除上文。
                             </p>
                             {data.chart && !birth && (

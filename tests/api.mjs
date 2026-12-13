@@ -169,3 +169,45 @@ await birthTester(
 console.log(
   "Session-only readings, same zodiac and different time checks passed",
 );
+const duo = client();
+const askHost = async (q, extra = {}) =>
+  duo("mentor", { history: [], q, consent: false, ...extra });
+assert.equal((await askHost("我属猴，想看看事业")).turn.basis.sign, "猴");
+assert.equal((await askHost("我朋友属猴")).turn.basis.sign, "羊");
+const byDate = (birth, opts = {}) =>
+  askHost("事业与工作", {
+    profileConsent: true,
+    birthSession: { ...birthDetails, birth, time: "09:15" },
+    offerSwitch: true,
+    ...opts,
+  });
+assert.equal((await byDate("1992-02-03")).turn.basis.sign, "羊");
+const invite = await byDate("1992-02-04");
+assert.equal(invite.handoff, 8);
+assert.equal(invite.turn, undefined);
+const withSheep = await byDate("1992-02-04", { offerSwitch: false, host: 7 });
+const withMonkey = await byDate("1992-02-04", { offerSwitch: false, host: 8 });
+assert.equal(withSheep.turn.basis.sign, "猴");
+assert.deepEqual(withMonkey.turn.basis, withSheep.turn.basis);
+assert.notEqual(withMonkey.turn.text, withSheep.turn.text);
+assert.equal(
+  (
+    await byDate("1992-01-01", {
+      birthSession: {
+        ...birthDetails,
+        birth: "1992-01-01",
+        lunar: true,
+        time: "",
+      },
+    })
+  ).handoff,
+  8,
+);
+console.log(
+  "Verified both hosts, self declaration, lunar new year boundary and chart parity",
+);
+assert.equal((await byDate("1992-02-03", { host: 7, stated: 8 })).handoff, 7);
+assert.equal(
+  (await byDate("1992-02-04", { host: 7, stated: 8 })).turn.basis.sign,
+  "猴",
+);

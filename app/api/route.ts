@@ -1,3 +1,4 @@
+import { declared } from "../../lib/duo";
 import { basis, fortune, localReading, supportOnly } from "../../lib/fortune";
 import { permit, voiceService } from "../../lib/voice";
 import { request, mentor, protect } from "../../lib/mentor";
@@ -222,7 +223,23 @@ export async function POST(req: Request) {
           return fail("这组日期、闰月或当地时间对不上。我们再核对一下好吗？");
         }
       }
+      const host = v.host === 8 ? 8 : 7;
+      if (
+        !safety &&
+        v.offerSwitch === true &&
+        activeChart &&
+        (activeChart.sign === 7 || activeChart.sign === 8) &&
+        (v.stated === 7 || v.stated === 8
+          ? activeChart.sign !== v.stated
+          : activeChart.sign !== host)
+      ) {
+        return Response.json(
+          { ...out, handoff: activeChart.sign },
+          { headers: { "Cache-Control": "private, no-store" } },
+        );
+      }
       const f = fortune(input, {
+        sign: declared(q) ?? (v.sign === 8 ? 8 : 7),
         chart: activeChart,
         card: v.cardConsent === true ? s.draws[date + "-0"]?.[0] : undefined,
         lines: v.castConsent === true ? s.readings[0] : undefined,
@@ -238,6 +255,7 @@ export async function POST(req: Request) {
             turn: {
               q,
               ...reply,
+              host,
               source,
               ticket: permit(reply.text),
               basis:
@@ -248,18 +266,24 @@ export async function POST(req: Request) {
         );
       if (safety)
         return respond("安全提醒", { text: safety, action: "", options: [] });
-      const fallback = (reason: string) =>
-        respond(
-          reason,
-          localReading(
-            input,
-            f,
-            demo(
-              history.map((h) => h.q),
-              q,
-            ),
+      const fallback = (reason: string) => {
+        const reply = localReading(
+          input,
+          f,
+          demo(
+            history.map((h) => h.q),
+            q,
           ),
         );
+        if (host === 8 && !supportOnly(q)) {
+          reply.text = "咱们换个角度，找个能试的小办法。\n" + reply.text;
+          if (f.topic === "事业" && !f.arc) {
+            reply.action =
+              "挑一件最费时间的日常工作，试个新做法，明天对比一下效果。";
+          }
+        }
+        return respond(reason, reply);
+      };
       if (!enabled || v.consent !== true) return fallback("本地体验");
       const counter = "mentor-" + today();
       if ((s.usage[counter] || 0) >= (premium ? 30 : 10))
@@ -272,7 +296,7 @@ export async function POST(req: Request) {
       s.usage[counter] = (s.usage[counter] || 0) + 1;
       await write(id, s, rev++);
       try {
-        const result = await mentor(input, date, cfg, f);
+        const result = await mentor(input, date, cfg, f, host);
         s.tokens += result.tokens;
         await write(id, s, rev).catch(() => {});
         return respond("OpenAI", result.reply, result.used);
