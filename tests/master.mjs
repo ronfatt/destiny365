@@ -22,6 +22,12 @@ try {
       path: "/tmp/sage" + width + ".jpg",
       fullPage: true,
     });
+    await page.getByLabel("想对羊大师说的话").fill("这次修车让我很担心存钱");
+    await button("发送");
+    await page.locator(".whySage summary").first().click();
+    await page.getByText(/太阴化禄/).waitFor();
+    assert.match(await page.locator(".masterWords").innerText(), /财运/);
+    await button("换个话题");
     await button("事业与工作");
     await button("我自己做生意");
     await button("生意越来越难做");

@@ -13,6 +13,8 @@ export const animals =
     " ",
   );
 export const yearData = {
+  editorialHexagram: 19,
+  tarotIds: [11, 2],
   year: 2027,
   title: "丁未羊年",
   version: "丁未 v1.0",

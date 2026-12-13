@@ -71,6 +71,9 @@ export default function Master({
     [pending, P] = useState(""),
     [note, N] = useState(""),
     [ai, A] = useState(true),
+    [profileConsent, allowProfile] = useState(false),
+    [cardConsent, allowCard] = useState(false),
+    [castConsent, allowCast] = useState(false),
     [saved, M] = useState<Memory>(),
     [goal, G] = useState(""),
     [done, D] = useState(false),
@@ -158,6 +161,9 @@ export default function Master({
           history: turns.slice(-8).map(({ q, text }) => ({ q, text })),
           q,
           consent: ai,
+          profileConsent,
+          cardConsent,
+          castConsent,
         }),
         new Promise((resolve) => setTimeout(resolve, 950)),
       ]);
@@ -408,6 +414,33 @@ export default function Master({
               </div>
               {!pending && (
                 <>
+                  {!ended && last.basis && (
+                    <details key={turns.length} className="whySage">
+                      <summary>
+                        {last.basis.year} · {last.basis.topic}　为什么这样看？
+                      </summary>
+                      <p>
+                        {last.basis.scope} · 属{last.basis.sign} ·{" "}
+                        {last.basis.version}
+                      </p>
+                      <p>{last.basis.limits}</p>
+                      {last.basis.factors.map((x) => (
+                        <div key={x.key}>
+                          <b>
+                            {x.name}
+                            {last.basis?.used?.includes(x.key)
+                              ? " · 本轮侧重"
+                              : ""}
+                          </b>
+                          <p>{x.value}</p>
+                          <p>{x.hint}</p>
+                        </div>
+                      ))}
+                      <small>
+                        传统文化的象征解读，不能据此判断事情一定会发生。
+                      </small>
+                    </details>
+                  )}
                   {((!ended && last.action) || (ended && action)) && (
                     <div className="takeaway">
                       <b>
@@ -509,6 +542,55 @@ export default function Master({
                           </button>
                         </div>
                       )}
+                      {data &&
+                        (data.chart ||
+                          data.state.draws[data.day.date + "-0"] ||
+                          data.state.readings.length > 0) && (
+                          <details className="whySage">
+                            <summary>
+                              {profileConsent || cardConsent || castConsent
+                                ? "已选择个人解读依据"
+                                : "结合我的资料（可选）"}
+                            </summary>
+                            <p>
+                              默认按羊年生肖解读。选中后，后续对话会使用对应推算结果。启用
+                              AI 时会将这些结果提供给
+                              OpenAI，原始生日和日记不会发送。取消后可换话题清除上文。
+                            </p>
+                            {data.chart && (
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={profileConsent}
+                                  onChange={(e) =>
+                                    allowProfile(e.target.checked)
+                                  }
+                                />
+                                使用出生档案的推算结果
+                              </label>
+                            )}
+                            {data.state.draws[data.day.date + "-0"] && (
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={cardConsent}
+                                  onChange={(e) => allowCard(e.target.checked)}
+                                />
+                                使用今天已抽的牌
+                              </label>
+                            )}
+                            {data.state.readings.length > 0 && (
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={castConsent}
+                                  onChange={(e) => allowCast(e.target.checked)}
+                                />
+                                使用最近一次完整起卦
+                              </label>
+                            )}
+                          </details>
+                        )}
                       <div className="aiHint">
                         {data?.ai ? (
                           <label>

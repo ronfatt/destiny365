@@ -169,7 +169,7 @@ const follow = sage.frame(
   }),
   { history: [{ text: narrow.text, q: "利润薄" }], q: "平台费" },
 );
-assert(!follow.text.includes(String(content.yearData.year)));
+assert.match(follow.text, /事业|财运/);
 assert(!follow.action.includes("电话"));
 const bakery = sage.frame(
   sage.validate({
@@ -181,3 +181,68 @@ const bakery = sage.frame(
 );
 assert.equal(bakery.text.match(/重新定位/g)?.length, 1);
 assert(!bakery.text.includes("生意"));
+
+import readingEngine from "../lib/fortune.ts";
+const question = { q: "这次修车让我很担心存钱", history: [] };
+const base = readingEngine.fortune(question);
+assert.equal(base.topic, "财运");
+assert.deepEqual(
+  base.factors.map((x) => x.key),
+  ["bazi", "ziwei", "iching", "number", "tarot"],
+);
+assert.match(base.factors[0].value, /丁未.*未未/);
+assert.match(base.factors[1].value, /太阴化禄、天同化权、天机化科、巨门化忌/);
+assert.match(base.factors[2].value, /地泽临/);
+assert.match(base.factors[3].value, /11 \/ 2/);
+assert.match(base.factors[4].value, /正义、女祭司/);
+const after = {
+  q: "那我接下来呢？",
+  history: [{ q: question.q, text: "2027 年，财运里值得关注的是守财。" }],
+};
+const continued = readingEngine.fortune(after);
+assert.equal(continued.topic, "财运");
+assert.notEqual(base.line, continued.line);
+assert.deepEqual(
+  sage.guideInput(after, date, continued).reading.factors,
+  base.factors,
+);
+const unknownTime = engine.chart(
+  { ...engine.initial, birth: "1991-10-10" },
+  date,
+);
+const partial = readingEngine.fortune(question, { chart: unknownTime });
+assert.match(partial.limits, /时辰未知/);
+assert.doesNotMatch(partial.factors[1].value, /本命/);
+assert.match(partial.factors[0].value, /日干/);
+const known = engine.chart(
+  { ...engine.initial, birth: "1991-10-10", time: "15:10", sex: "男" },
+  date,
+);
+const personal = readingEngine.fortune(question, {
+  chart: known,
+  card: { id: 8, rev: true },
+  lines: [6, 7, 8, 9, 6, 9],
+});
+assert.match(personal.factors[1].value, /本命/);
+assert.match(personal.factors[2].value, /6 7 8 9 6 9/);
+assert.match(personal.factors[4].value, /力量逆位/);
+assert(
+  personal.factors[3].value.endsWith(
+    "个人年 " +
+      engine.numerology(known.date, base.year + "-07-01").个人年.value,
+  ),
+);
+assert(!JSON.stringify(personal).includes(known.date));
+for (const bad of [
+  "这次修车花了多少？",
+  "还剩下多少存款？",
+  "修车花了大半积蓄，还剩不多",
+  "修车来得突然",
+]) {
+  assert.throws(() =>
+    sage.validate({ text: "你想看财运吗？", action: "", options: [bad] }),
+  );
+}
+console.log(
+  "Annual fusion, follow-ups, permission boundaries and expense prompts passed",
+);

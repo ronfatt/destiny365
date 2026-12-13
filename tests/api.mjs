@@ -97,3 +97,25 @@ await a(
   { q: "你好", history: Array(9).fill({ q: "", text: "" }) },
   400,
 );
+await a("draw", 0);
+const concern = { q: "这次修车让我很担心存钱", history: [], consent: false };
+const plain = await a("mentor", concern);
+assert.equal(plain.turn.basis.scope, "生肖年度参考");
+assert.equal(plain.turn.basis.factors.length, 5);
+assert.match(plain.turn.text, /财运/);
+assert.doesNotMatch(
+  JSON.stringify(plain.turn),
+  /还剩多少|突然|多少钱|花了大半/,
+);
+const extra = await a("mentor", {
+  ...concern,
+  cardConsent: true,
+  castConsent: true,
+});
+assert.equal(extra.turn.basis.factors[2].name, "上次完整起卦");
+assert.equal(extra.turn.basis.factors[4].name, "今天已抽的牌");
+assert.equal(
+  (await b("mentor", { ...concern, cardConsent: true, castConsent: true })).turn
+    .basis.factors[4].name,
+  "年度牌意（没有代抽）",
+);

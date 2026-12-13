@@ -492,3 +492,25 @@
     padding: 11px 9px;
   }
 }
+.whySage {
+  color: #bfcde0;
+  font-size: 14px;
+  line-height: 1.75;
+  margin: 12px 0;
+}
+.whySage summary,
+.whySage b {
+  color: var(--champ);
+  font-weight: 500;
+}
+.whySage div,
+.whySage label {
+  display: block;
+  margin: 10px 0;
+  padding-top: 9px;
+  border-top: 1px solid #9ab0c633;
+}
+.whySage input {
+  accent-color: var(--champ);
+  margin-right: 8px;
+}

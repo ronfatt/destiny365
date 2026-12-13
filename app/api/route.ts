@@ -1,3 +1,4 @@
+import { basis, fortune, localReading, supportOnly } from "../../lib/fortune";
 import { permit, voiceService } from "../../lib/voice";
 import { request, mentor, protect } from "../../lib/mentor";
 import { demo } from "../../lib/guide";
@@ -201,12 +202,28 @@ export async function POST(req: Request) {
       const input = request.parse(v);
       const { q, history } = input;
       const safety = protect(q);
+      const f = fortune(input, {
+        chart: v.profileConsent === true ? c : null,
+        card: v.cardConsent === true ? s.draws[date + "-0"]?.[0] : undefined,
+        lines: v.castConsent === true ? s.readings[0] : undefined,
+      });
       const respond = (
         source: string,
         reply: { text: string; action: string; options: string[] },
+        used?: string[],
       ) =>
         Response.json(
-          { ...out, turn: { q, ...reply, source, ticket: permit(reply.text) } },
+          {
+            ...out,
+            turn: {
+              q,
+              ...reply,
+              source,
+              ticket: permit(reply.text),
+              basis:
+                safety || supportOnly(q) ? undefined : { ...basis(f), used },
+            },
+          },
           { headers: { "Cache-Control": "private, no-store" } },
         );
       if (safety)
@@ -214,9 +231,13 @@ export async function POST(req: Request) {
       const fallback = (reason: string) =>
         respond(
           reason,
-          demo(
-            history.map((h) => h.q),
-            q,
+          localReading(
+            input,
+            f,
+            demo(
+              history.map((h) => h.q),
+              q,
+            ),
           ),
         );
       if (!enabled || v.consent !== true) return fallback("本地体验");
@@ -231,10 +252,10 @@ export async function POST(req: Request) {
       s.usage[counter] = (s.usage[counter] || 0) + 1;
       await write(id, s, rev++);
       try {
-        const result = await mentor(input, date, cfg);
+        const result = await mentor(input, date, cfg, f);
         s.tokens += result.tokens;
         await write(id, s, rev).catch(() => {});
-        return respond("OpenAI", result.reply);
+        return respond("OpenAI", result.reply, result.used);
       } catch {
         return fallback("AI 暂不可用 · 本地体验");
       }
