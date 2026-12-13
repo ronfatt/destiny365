@@ -1,4 +1,4 @@
-import { declared } from "../../lib/duo";
+import { declared, isHost, portraits } from "../../lib/duo";
 import { basis, fortune, localReading, supportOnly } from "../../lib/fortune";
 import { permit, voiceService } from "../../lib/voice";
 import { request, mentor, protect } from "../../lib/mentor";
@@ -223,13 +223,13 @@ export async function POST(req: Request) {
           return fail("这组日期、闰月或当地时间对不上。我们再核对一下好吗？");
         }
       }
-      const host = v.host === 8 ? 8 : 7;
+      const host = isHost(v.host) ? v.host : 7;
       if (
         !safety &&
         v.offerSwitch === true &&
         activeChart &&
-        (activeChart.sign === 7 || activeChart.sign === 8) &&
-        (v.stated === 7 || v.stated === 8
+        isHost(activeChart.sign) &&
+        (isHost(v.stated)
           ? activeChart.sign !== v.stated
           : activeChart.sign !== host)
       ) {
@@ -239,7 +239,7 @@ export async function POST(req: Request) {
         );
       }
       const f = fortune(input, {
-        sign: declared(q) ?? (v.sign === 8 ? 8 : 7),
+        sign: declared(q) ?? (isHost(v.sign) ? v.sign : host),
         chart: activeChart,
         card: v.cardConsent === true ? s.draws[date + "-0"]?.[0] : undefined,
         lines: v.castConsent === true ? s.readings[0] : undefined,
@@ -275,9 +275,14 @@ export async function POST(req: Request) {
             q,
           ),
         );
-        if (host === 8 && !supportOnly(q)) {
-          reply.text = "咱们换个角度，找个能试的小办法。\n" + reply.text;
-          if (f.topic === "事业" && !f.arc) {
+        if (!supportOnly(q)) {
+          if (host !== 7)
+            reply.text = "我想" + portraits[host].lens + "。\n" + reply.text;
+          if (!activeChart && !f.arc && f.sign !== "羊")
+            reply.text =
+              portraits[signs.indexOf(f.sign)].focus + "\n" + reply.text;
+          reply.text = reply.text.slice(0, 480);
+          if (host === 8 && f.topic === "事业" && !f.arc) {
             reply.action =
               "挑一件最费时间的日常工作，试个新做法，明天对比一下效果。";
           }

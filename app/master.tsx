@@ -2,16 +2,19 @@
 import {
   stay,
   discrepancy,
-  arrivals,
-  invites,
+  arrival,
+  hosts,
+  isHost,
+  portraits,
+  declarationOnly,
+  invitationFor,
   compare,
-  monkeyWelcome,
+  greetingFor,
   hostName,
-  other,
   declared,
   type Host,
 } from "../lib/duo";
-import { signs } from "../lib/content";
+import { signs, branches, names } from "../lib/content";
 import BirthTalk, { begin, birthPrompt, type Interview } from "./birth-talk";
 import {
   invitation,
@@ -99,6 +102,8 @@ export default function Master({
   const [host, changeHost] = useState(initialHost);
   const [sign, setSign] = useState<Host>(initialHost);
   const [statedSign, stateSign] = useState<Host>();
+  const [picker, showPicker] = useState(false);
+  const [previous, remember] = useState<Host>();
   const [relay, from] = useState<Host>();
   const [greeting, greet] = useState("");
   const [offer, invite] = useState<{
@@ -108,6 +113,8 @@ export default function Master({
     fromDate?: Host;
   }>();
   const name = hostName(host);
+  const target = offer?.fromDate ?? sign;
+
   const [interview, askBirth] = useState<Interview>();
   const [birth, setSessionBirth] = useState<Birth>();
   const [turns, set] = useState<Turn[]>([]),
@@ -128,7 +135,7 @@ export default function Master({
     lock = useRef(false);
   const last = turns.at(-1) || {
     ...welcome,
-    text: greeting || (host === 8 ? monkeyWelcome : welcome.text),
+    text: greeting || greetingFor(host),
   };
   const lastSign = turns.findLast((t) => t.basis)?.basis?.sign;
   const chartSign = profileConsent
@@ -138,6 +145,14 @@ export default function Master({
     : undefined;
   const readingSign =
     typeof chartSign === "number" && chartSign >= 0 ? chartSign : sign;
+  const alternate =
+    previous !== undefined && previous !== host
+      ? previous
+      : isHost(readingSign) && host !== readingSign
+        ? readingSign
+        : host === 7
+          ? 8
+          : 7;
   const action = turns
     .slice(
       turns.findLastIndex(
@@ -149,13 +164,15 @@ export default function Master({
   const intro = !turns.length && !pending && !ended;
   const closing = farewells[goal ? 1 : 0];
   const conflict =
-    offer?.fromDate && statedSign && statedSign !== offer.fromDate;
+    offer?.fromDate !== undefined &&
+    statedSign !== undefined &&
+    statedSign !== offer.fromDate;
   const line = conflict
     ? discrepancy
     : offer
       ? offer.compare
-        ? compare
-        : invites[host]
+        ? compare(host, target)
+        : invitationFor(host, target)
       : interview
         ? birthPrompt(interview)
         : ended
@@ -168,7 +185,7 @@ export default function Master({
     mood,
     service,
     ended || interview || offer ? undefined : last.ticket,
-    host === 8,
+    host,
   );
   const speaking = voice.stage === "playing";
   useEffect(() => {
@@ -204,27 +221,43 @@ export default function Master({
     clearPersonal();
     I("");
     N("");
-    if (sign !== initialHost || host === 8) {
+    if (sign !== initialHost || host !== 7) {
       void send(topic, undefined, host);
       return;
     }
     const start = opening(topic, turns);
     if (start) append(start);
   }
+  function consult(next: Host) {
+    if (lock.current || busy || next === host) return;
+    showPicker(false);
+    remember(host);
+    from(host);
+    changeHost(next);
+    if (turns.length)
+      void send(
+        "也请" + hostName(next) + "从另一个角度看看刚才的事",
+        undefined,
+        next,
+      );
+    else greet(arrival(host, next));
+  }
   function choose(next: Host) {
     if (!offer || busy || lock.current) return;
     const { q, confirmed } = offer;
     const switched = next !== host;
-    if (offer.fromDate) stateSign(offer.fromDate);
+    if (offer.fromDate !== undefined) stateSign(offer.fromDate);
+    if (switched) remember(host);
     from(switched ? host : undefined);
     invite(undefined);
     changeHost(next);
     if (q) void send(q, confirmed, next);
-    else greet(switched ? arrivals[next] : stay);
+    else greet(switched ? arrival(host, next) : stay);
   }
   async function send(raw: string, confirmed?: Birth | null, chosen?: Host) {
     const q = raw.trim();
-    if (!chosen) from(undefined);
+    showPicker(false);
+    if (chosen === undefined) from(undefined);
     if (!q || lock.current || busy || !data) return;
     I("");
     N("");
@@ -251,8 +284,8 @@ export default function Master({
       }
       const stated = declared(q);
       if (
-        !chosen &&
-        stated &&
+        chosen === undefined &&
+        stated !== undefined &&
         !profileConsent &&
         !/自杀|不想活|轻生|停药|胸痛|自残|想死|活不下去|家暴|想伤人/.test(q)
       ) {
@@ -260,18 +293,17 @@ export default function Master({
         setSign(stated);
         if (stated !== host && stated !== statedSign) {
           invite({
-            q:
-              intro &&
-              /^(我|本人)?(是|的)?(生肖是?|[属屬])[猴羊](的)?[。！!呀啊吗？?]*$/.test(
-                q,
-              )
-                ? ""
-                : q,
+            q: intro && declarationOnly(q) ? "" : q,
           });
           return;
         }
       }
-      if (!chosen && intro && Object.hasOwn(invitation, q) && !profileConsent) {
+      if (
+        chosen === undefined &&
+        intro &&
+        Object.hasOwn(invitation, q) &&
+        !profileConsent
+      ) {
         askBirth(begin(q));
         return;
       }
@@ -290,7 +322,9 @@ export default function Master({
       return;
     }
     const scripted =
-      !chosen && confirmed === undefined ? opening(q, turns) : undefined;
+      chosen === undefined && confirmed === undefined
+        ? opening(q, turns)
+        : undefined;
     if (scripted) {
       append(scripted);
       return;
@@ -310,7 +344,7 @@ export default function Master({
           stated: statedSign,
           sign,
           offerSwitch:
-            !chosen &&
+            chosen === undefined &&
             (confirmed !== undefined ||
               (profileConsent && !turns.some((t) => t.basis))),
           history: turns.slice(-8).map(({ q, text }) => ({ q, text })),
@@ -324,7 +358,7 @@ export default function Master({
         }),
         new Promise((resolve) => setTimeout(resolve, 950)),
       ]);
-      if (r?.handoff) {
+      if (r?.handoff !== undefined) {
         askBirth(undefined);
         nextRequest.current = 0;
         invite({ q, confirmed, fromDate: r.handoff });
@@ -338,7 +372,7 @@ export default function Master({
         }
         append(r.turn);
       } else if (confirmed === undefined) I(q);
-      else if (chosen) {
+      else if (chosen !== undefined) {
         changeHost(host);
         askBirth(
           begin(q, confirmed ? "review" : "offer", confirmed ?? blankBirth),
@@ -352,7 +386,7 @@ export default function Master({
   function save(target = goal, completed = done) {
     const record = {
       host,
-      sign: readingSign === 7 || readingSign === 8 ? readingSign : sign,
+      sign: isHost(readingSign) ? readingSign : sign,
       date: data?.day.date || "",
       turns,
       goal: target,
@@ -369,11 +403,13 @@ export default function Master({
     }
   }
   function reset() {
+    showPicker(false);
     from(undefined);
     greet("");
     invite(undefined);
     stateSign(undefined);
     setSign(initialHost);
+    remember(undefined);
     changeHost(initialHost);
     clearPersonal();
     set([]);
@@ -388,8 +424,9 @@ export default function Master({
     clearPersonal();
     stateSign(undefined);
     from(undefined);
-    changeHost(m.host ?? initialHost);
-    setSign(m.sign ?? initialHost);
+    remember(undefined);
+    changeHost(isHost(m.host) ? m.host : initialHost);
+    setSign(isHost(m.sign) ? m.sign : initialHost);
     set(m.turns);
     G(m.goal);
     D(m.done);
@@ -419,23 +456,38 @@ export default function Master({
           : last.source || "在这里听你说";
   return (
     <main
+      style={{ "--aura": portraits[host].tint } as React.CSSProperties}
       className={
         "sanctum" +
-        (host === 8 ? " monkey" : "") +
+        (host === 7 ? "" : " portrait" + (host === 8 ? " monkey" : "")) +
         (pending ? " thinking" : "") +
         (input ? " listening" : "") +
         (speaking ? " speaking" : "")
       }
     >
       <div className="skyArt" aria-hidden="true">
-        <div className="sage">
-          <SageFace
-            key={host}
-            monkey={host === 8}
-            mood={mood}
-            sample={voice.sample}
+        <div
+          key={host}
+          className="sage"
+          style={
+            host !== 7
+              ? { backgroundImage: "url(/" + host + ".webp)" }
+              : undefined
+          }
+        >
+          <SageFace key={host} host={host} mood={mood} sample={voice.sample} />
+          <i
+            className="gem"
+            style={
+              host !== 7
+                ? {
+                    top:
+                      [24, 19, 21, 26, 21, 19, 18, 0, 20, 22, 20, 21][host] +
+                      "%",
+                  }
+                : undefined
+            }
           />
-          <i className="gem" />
           <div className="wheel" />
         </div>
         {Array.from({ length: 28 }, (_, i) => (
@@ -488,7 +540,7 @@ export default function Master({
           <header>
             <div>
               <small>
-                ✦　{host === 8 ? "申 猴　 ·　创 造 者" : "未 羊　 ·　觉 醒 者"}
+                ✦　{branches[host]} {signs[host]}　 ·　{names[host]}
               </small>
               <h1>{name}</h1>
             </div>
@@ -537,13 +589,12 @@ export default function Master({
               <div className="pair">
                 <img src={"/" + host + ".webp"} alt={name} />
                 <Sparkles />
-                <img
-                  src={"/" + other(host) + ".webp"}
-                  alt={hostName(other(host))}
-                />
+                <img src={"/" + target + ".webp"} alt={hostName(target)} />
                 <span>
-                  {offer.fromDate ? "按生日 · 农历新年划分" : "你的生肖"} · 属
-                  {signs[offer.fromDate ?? other(host)]}
+                  {offer.fromDate !== undefined
+                    ? "按生日 · 农历新年划分"
+                    : "你的生肖"}{" "}
+                  · 属{signs[target]}
                 </span>
               </div>
               <div className="masterWords" aria-live="polite">
@@ -554,10 +605,12 @@ export default function Master({
                   {conflict ? "日期没错，按生日看" : "有缘遇见你，就让你看"}
                   <ChevronRight />
                 </button>
-                <button disabled={busy} onClick={() => choose(other(host))}>
-                  请{hostName(other(host))}来聊聊
-                  <ChevronRight />
-                </button>
+                {target !== host && (
+                  <button disabled={busy} onClick={() => choose(target)}>
+                    请{hostName(target)}来聊聊
+                    <ChevronRight />
+                  </button>
+                )}
                 {!conflict && !offer.compare && (
                   <button onClick={() => invite({ ...offer, compare: true })}>
                     你们看出来的会不一样吗？
@@ -569,14 +622,15 @@ export default function Master({
                 <button
                   onClick={() => {
                     invite(undefined);
-                    if (offer.fromDate) askBirth(begin(offer.q, "calendar"));
+                    if (offer.fromDate !== undefined)
+                      askBirth(begin(offer.q, "calendar"));
                     else {
                       stateSign(undefined);
                       setSign(initialHost);
                     }
                   }}
                 >
-                  {offer.fromDate ? "重新核对生日" : "我说错了"}
+                  {offer.fromDate !== undefined ? "重新核对生日" : "我说错了"}
                 </button>
               </div>
             </div>
@@ -648,14 +702,12 @@ export default function Master({
             </div>
           ) : (
             <>
-              {relay && !ended && (
+              {relay !== undefined && !ended && (
                 <div className="duoRelay">
                   <img src={"/" + relay + ".webp"} alt="" />
                   <span>
-                    {hostName(relay)} ·{" "}
-                    {relay === 7
-                      ? "猴老弟，过来坐。给这位朋友出个新点子吧。"
-                      : "羊老兄，轮到你啦。陪这位朋友慢慢理一理吧。"}
+                    {hostName(relay)} · {hostName(host)}
+                    ，来坐坐。这位朋友想听听你的想法。
                   </span>
                 </div>
               )}
@@ -699,23 +751,29 @@ export default function Master({
                         </span>
                         <button
                           disabled={busy}
-                          onClick={() => {
-                            from(host);
-                            const next = other(host);
-                            changeHost(next);
-                            if (turns.length)
-                              void send(
-                                "也请" +
-                                  hostName(next) +
-                                  "从另一个角度看看刚才的事",
-                                undefined,
-                                next,
-                              );
-                            else greet(arrivals[next]);
-                          }}
+                          onClick={() => consult(alternate)}
                         >
-                          听听{hostName(other(host))}怎么说
+                          听听{hostName(alternate)}怎么说
                         </button>
+                        <button
+                          disabled={busy}
+                          aria-expanded={picker}
+                          onClick={() => showPicker(!picker)}
+                        >
+                          {picker ? "收起" : "其他大师"}
+                        </button>
+                        {picker && (
+                          <div className="hostPicker">
+                            {hosts
+                              .filter((n) => n !== host)
+                              .map((n) => (
+                                <button key={n} onClick={() => consult(n)}>
+                                  <img alt="" src={"/" + n + ".webp"} />
+                                  {hostName(n)}
+                                </button>
+                              ))}
+                          </div>
+                        )}
                       </div>
                     )}
                   {!ended && !profileConsent && (intro || last.basis) && (

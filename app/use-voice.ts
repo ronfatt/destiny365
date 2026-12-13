@@ -1,4 +1,5 @@
 "use client";
+import { type Host, portraits } from "../lib/duo";
 import { useEffect, useRef, useState } from "react";
 import { type Mood, type VoiceService } from "../lib/performance";
 export type Pose = { jaw: number; round: number };
@@ -40,7 +41,7 @@ export function useVoice(
   mood: Mood,
   service: VoiceService,
   ticket?: string,
-  monkey = false,
+  host: Host = 7,
 ) {
   const [on, toggle] = useState(false),
     [stage, stageSet] = useState<Stage>("off"),
@@ -114,7 +115,7 @@ export function useVoice(
       }
       device = true;
       msg.lang = "zh-CN";
-      msg.rate = monkey ? 1.02 : mood === "care" ? 0.83 : 0.91;
+      msg.rate = mood === "care" ? 0.83 : portraits[host].speed;
       msg.pitch = 0.82;
       let from = 0,
         index = 0;
@@ -157,13 +158,13 @@ export function useVoice(
       }
       try {
         if (ctx.state !== "running") await ctx.resume();
-        const key = service + String(monkey) + mood + line;
+        const key = service + String(host) + mood + line;
         let clip = cache.current.get(key);
         if (!clip) {
           const res = await fetch("/api/voice", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text: line, service, ticket, mood, monkey }),
+            body: JSON.stringify({ text: line, service, ticket, mood, host }),
             signal: abort.signal,
           });
           if (!res.ok) throw Error();
@@ -203,6 +204,6 @@ export function useVoice(
       }
       if (device) window.speechSynthesis.cancel();
     };
-  }, [on, line, mood, service, ticket, repeat, monkey]);
+  }, [on, line, mood, service, ticket, repeat, host]);
   return { on, enable, replay, stage, label, sample };
 }

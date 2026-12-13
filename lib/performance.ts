@@ -1,10 +1,11 @@
 import {
   discrepancy,
   stay,
-  invites,
-  arrivals,
+  invitationFor,
+  arrival,
+  hosts,
   compare,
-  monkeyWelcome,
+  greetingFor,
 } from "./duo";
 import { ask, invitation } from "./birth-talk";
 import { welcome, paths, roles, correction } from "./guide";
@@ -17,12 +18,12 @@ export const farewells = [
 ];
 export const fixedLines = new Set([
   welcome.text,
-  monkeyWelcome,
+  ...hosts.map(greetingFor),
   stay,
   discrepancy,
-  compare,
-  ...Object.values(invites),
-  ...Object.values(arrivals),
+  ...hosts.flatMap((a) =>
+    hosts.flatMap((b) => [invitationFor(a, b), arrival(a, b), compare(a, b)]),
+  ),
   ...Object.values(ask),
   ...Object.values(invitation),
   corrected,

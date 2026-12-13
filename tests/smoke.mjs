@@ -41,7 +41,10 @@ try {
     const titles = new Set();
     for (const sign of "鼠牛虎兔龙蛇马羊猴鸡狗猪") {
       await click("查看属" + sign + "的分析");
-      if (sign === "羊" || sign === "猴") await click("今日运势");
+      await page
+        .getByRole("heading", { name: sign + "大师", exact: true })
+        .waitFor();
+      await click("今日运势");
       await page
         .getByText("属" + sign + " · ", { exact: false })
         .first()
@@ -86,6 +89,8 @@ try {
     await click("查生肖");
     await page.locator("dialog input[type=date]").fill("2024-02-09");
     await click("查看我的生肖分析");
+    await page.getByRole("heading", { name: "兔大师", exact: true }).waitFor();
+    await click("今日运势");
     await page.locator(".signHero").getByText(/属兔/).waitFor();
     await click("运势日历");
     await page.locator("dialog .calendar button").first().waitFor();

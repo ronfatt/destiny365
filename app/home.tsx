@@ -24,6 +24,7 @@ import Outlook from "./outlook";
 import { labels } from "../lib/outlook";
 import { reading, type Day } from "../lib/reading";
 import type { View } from "../lib/state";
+import { isHost } from "../lib/duo";
 import Master from "./master";
 import Experience from "./experience";
 export type Call = (op: string, v?: unknown) => Promise<View | undefined>;
@@ -43,7 +44,7 @@ export default function Home({
     [error, E] = useState(""),
     [busy, B] = useState(false);
   const current = quick === false ? entry : quick;
-  const master = entry === 7 || entry === 8;
+  const master = isHost(entry);
   const audio = useRef<AudioContext | null>(null),
     dialog = useRef<HTMLDialogElement>(null),
     lock = useRef(false);
@@ -182,7 +183,7 @@ export default function Home({
         <div hidden={quick !== false}>
           <Master
             key={entry}
-            initialHost={entry === 8 ? 8 : 7}
+            initialHost={entry}
             call={call}
             data={data}
             error={error}
@@ -280,11 +281,7 @@ export default function Home({
                       <img src={"/" + i + ".webp"} alt="" />
                       <div>
                         <strong>{signs[i]}</strong>
-                        <span>
-                          {i === 7 || i === 8
-                            ? "与" + signs[i] + "大师聊聊"
-                            : name}
-                        </span>
+                        <span>{"与" + signs[i] + "大师聊聊"}</span>
                         <ChevronRight />
                       </div>
                     </button>

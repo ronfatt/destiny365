@@ -564,23 +564,27 @@
 .chartActive button {
   color: var(--champ);
 }
-.monkey .sage {
+.portrait .sage {
   aspect-ratio: 1;
-  background-image: url(/8.webp);
+
   translate: -50% -36%;
-  mask-image: linear-gradient(transparent,black 10% 82%, transparent);
+  mask-image: linear-gradient(transparent, black 10% 82%, transparent);
 }
-.monkey .gem {
+.portrait .gem {
   top: 20.3%;
   left: 50.7%;
 }
-.monkey .wheel {
+.portrait .wheel {
   top: 81%;
   width: 26%;
 }
-.monkey .counsel {
-  border-color: #86beef80;
-  background: linear-gradient(145deg, #122e4bf5, #081426fa);
+.portrait .counsel {
+  border-color: color-mix(in srgb, var(--aura) 50%, transparent);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--aura) 18%, #081426),
+    #081426fa
+  );
 }
 .pair,
 .duoBar {
@@ -626,4 +630,37 @@
   width: 42px;
   border-radius: 50%;
   border: 1px solid #c8a96b;
+}
+.portrait .gem {
+  box-shadow: 0 0 17px 6px var(--aura);
+}
+.portrait .counsel header small {
+  color: var(--aura);
+}
+.portrait .ember {
+  box-shadow: 0 0 8px 3px var(--aura);
+}
+.sanLinks .hostPicker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+  gap: 12px 4px;
+  padding: 12px 0;
+}
+.sanLinks .hostPicker button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  color: #f4ebdd;
+}
+.hostPicker img {
+  width: 50px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #c8a96b;
+}
+.hostPicker button:is(:hover, :focus-visible) img {
+  box-shadow: 0 0 14px #c8a96b88;
 }

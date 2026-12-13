@@ -53,4 +53,21 @@ global.fetch = async (url, req) => {
   });
 };
 for (const mode of ["ElevenLabs", "OpenAI"])
-  await service.synthesize("你好", "bright", mode, true);
+  await service.synthesize("你好", "bright", mode, 8);
+import roster from "../lib/duo.ts";
+for (const i of roster.hosts) {
+  const line = roster.greetingFor(i);
+  assert(service.permitted(line));
+  for (const j of roster.hosts)
+    assert(service.permitted(roster.invitationFor(i, j)));
+  global.fetch = async (_, req) => {
+    const { voice, speed, instructions } = JSON.parse(req.body);
+    assert(voice && speed > 0.8 && speed < 1.2);
+    assert(instructions.includes(roster.portraits[i].style));
+    return new Response(new Uint8Array(2048), {
+      headers: { "content-type": "audio/mpeg" },
+    });
+  };
+  await service.synthesize(line, "calm", "OpenAI", i);
+}
+console.log("Verified 12 voice configurations and invitation allowlist");

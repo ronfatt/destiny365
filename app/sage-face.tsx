@@ -125,10 +125,28 @@ function draw(
     }
   }
 }
-const monkeyBox = { x: 122, y: 95, w: 120, h: 136 };
-function drawMonkey(
+// Pixel landmarks on the square 362px guardian portraits. The ram has its
+// own higher-resolution muzzle rig above. Each row is left eye, right eye,
+// eye line, iris radius, lip centre, lip line, half width and corner offset.
+const landmarks = [
+  [141, 225, 136, 8, 184, 203, 17, 6],
+  [135, 230, 124, 6, 184, 200, 30, 7],
+  [148, 220, 130, 7, 184, 208, 32, 8],
+  [145, 223, 145, 9, 186, 210, 19, 5],
+  [158, 216, 116, 5, 187, 175, 22, 1],
+  [151, 215, 103, 7, 182, 141, 21, -6],
+  [147, 236, 102, 5, 193, 225, 23, -2],
+  null,
+  [160, 205, 129, 5, 182, 188, 20, 4],
+  [154, 215, 115, 5, 185, 138, 12, -10],
+  [151, 215, 111, 5, 182, 174, 28, 6],
+  [140, 230, 121, 5, 188, 167, 28, 6],
+] as const;
+const portraitBox = { x: 98, y: 70, w: 170, h: 190 };
+function drawPortrait(
   c: CanvasRenderingContext2D,
   img: HTMLImageElement,
+  host: number,
   jaw: number,
   round: number,
   smile: number,
@@ -136,46 +154,77 @@ function drawMonkey(
   squint: number,
   blink: number,
 ) {
-  const { x, y, w, h } = monkeyBox;
+  const marks = landmarks[host];
+  if (!marks) return;
+  const [left, right, eyes, r, x0, y0, width, curve] = marks;
+  const { x, y, w, h } = portraitBox;
   c.drawImage(img, x, y, w, h, x, y, w, h);
-  for (const center of [160, 205]) {
-    for (let i = -15; i < 15; i++) {
-      const t = i / 15,
-        k = (1 - t * t) ** 2,
+  for (const center of [left, right]) {
+    const radius = r + 10;
+    for (let i = -radius; i < radius; i++) {
+      const k = (1 - (i / radius) ** 2) ** 2,
         px = center + i;
-      const close = Math.min(0.97, blink + squint) * Math.min(1, 1.6 * k);
-      const lift = brow * 0.32 * k;
-      const a = 125 - lift + close * 6,
-        b = 134 - lift - close * 3;
-      c.drawImage(img, px, 103, 1, 22, px, 103, 1, a - 103 + 0.3);
-      c.drawImage(img, px, 125, 1, 9, px, a, 1, b - a + 0.3);
-      c.drawImage(img, px, 134, 1, 15, px, b, 1, 149 - b + 0.3);
+      const close =
+        Math.max(0, Math.min(0.97, blink + squint)) * Math.min(1, 1.7 * k);
+      const lift = brow * 0.29 * k,
+        top = eyes - r,
+        bottom = eyes + r;
+      const a = top - lift + close * r * 1.25,
+        b = bottom - lift - close * r * 0.75;
+      c.drawImage(
+        img,
+        px,
+        top - 19,
+        1,
+        19,
+        px,
+        top - 19,
+        1,
+        a - top + 19 + 0.3,
+      );
+      c.drawImage(img, px, top, 1, r * 2, px, a, 1, b - a + 0.3);
+      c.drawImage(img, px, bottom, 1, 15, px, b, 1, bottom + 15 - b + 0.3);
     }
   }
-  for (let i = -32; i < 32; i++) {
-    const px = 182 + i,
-      t = i / 32,
-      seam = 188 + 6 * t * t;
-    const lift = smile * 3 * Math.sin(t * Math.PI) ** 2;
-    const gap = jaw * 10 * Math.max(0, 1 - (i / (18 - round * 5)) ** 2) ** 1.4;
+  const extent = width + 9;
+  for (let i = -extent; i < extent; i++) {
+    const px = x0 + i,
+      t = i / extent,
+      seam = y0 + curve * (host === 9 ? Math.abs(t) : t * t);
+    const lift = smile * 2.7 * Math.sin(t * Math.PI) ** 2;
+    const gap =
+      jaw *
+      Math.min(11, width * 0.45) *
+      Math.max(0, 1 - (i / (width * (1 - round * 0.24))) ** 2) ** 1.4;
     const a = seam - lift - gap * 0.12,
       b = a + gap;
-    c.fillStyle = "#3b181a";
+    c.fillStyle = "#33171a";
     c.fillRect(px, a, 1, gap);
-    c.drawImage(img, px, 170, 1, seam - 170, px, 170, 1, a - 170 + 0.35);
-    c.drawImage(img, px, seam, 1, 228 - seam, px, b, 1, 228 - b + 0.35);
+    c.drawImage(
+      img,
+      px,
+      seam - 16,
+      1,
+      16,
+      px,
+      seam - 16,
+      1,
+      a - seam + 16 + 0.35,
+    );
+    c.drawImage(img, px, seam, 1, 28, px, b, 1, seam + 28 - b + 0.35);
   }
 }
 export default function SageFace({
-  monkey,
+  host,
   mood,
   sample,
 }: {
-  monkey: boolean;
+  host: number;
   mood: Mood;
   sample: RefObject<() => Pose>;
 }) {
-  const box = monkey ? monkeyBox : sheepBox;
+  const square = host !== 7;
+  const box = square ? portraitBox : sheepBox;
   const canvas = useRef<HTMLCanvasElement>(null),
     target = useRef(mood);
   useEffect(() => {
@@ -220,28 +269,31 @@ export default function SageFace({
       if (shut !== blink) dirty = true;
       blink = shut;
       if (!dirty) return;
-      (monkey ? drawMonkey : draw)(
-        c,
-        img,
-        jaw,
-        round,
-        values[0],
-        values[1],
-        values[2],
-        blink,
-      );
+      if (square)
+        drawPortrait(
+          c,
+          img,
+          host,
+          jaw,
+          round,
+          values[0],
+          values[1],
+          values[2],
+          blink,
+        );
+      else draw(c, img, jaw, round, values[0], values[1], values[2], blink);
       if (canvas.current) canvas.current.dataset.ready = "true";
     }
     img.onload = () => {
       if (!stopped) id = requestAnimationFrame(animate);
     };
-    img.src = monkey ? "/8.webp" : "/master.webp";
+    img.src = square ? "/" + host + ".webp" : "/master.webp";
     return () => {
       stopped = true;
       cancelAnimationFrame(id);
       c.resetTransform();
     };
-  }, [sample, monkey]);
+  }, [sample, host, box, square]);
   return (
     <canvas
       className="sageFace"
@@ -250,10 +302,10 @@ export default function SageFace({
       width={box.w}
       height={box.h}
       style={{
-        left: (box.x / (monkey ? 362 : 1122)) * 100 + "%",
-        top: (box.y / (monkey ? 362 : 1402)) * 100 + "%",
-        width: (box.w / (monkey ? 362 : 1122)) * 100 + "%",
-        height: (box.h / (monkey ? 362 : 1402)) * 100 + "%",
+        left: (box.x / (square ? 362 : 1122)) * 100 + "%",
+        top: (box.y / (square ? 362 : 1402)) * 100 + "%",
+        width: (box.w / (square ? 362 : 1122)) * 100 + "%",
+        height: (box.h / (square ? 362 : 1402)) * 100 + "%",
       }}
     />
   );

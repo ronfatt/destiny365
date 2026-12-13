@@ -1,3 +1,5 @@
+import { type Host, portraits } from "./duo";
+import { animals } from "./content";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { fixedLines, type Mood, type VoiceService } from "./performance";
 import { read, write } from "./store";
@@ -77,7 +79,7 @@ export async function synthesize(
   text: string,
   mood: Mood,
   service: Exclude<VoiceService, "device">,
-  monkey = false,
+  host: Host = 7,
 ) {
   const input = text
     .replace(
@@ -88,22 +90,21 @@ export async function synthesize(
     .replace(/[·✦]/g, "，")
     .replace(/\n+/g, "\n");
   const eleven = service === "ElevenLabs";
+  const animal = animals[host].toUpperCase();
+  const selected = process.env["ELEVENLABS_" + animal + "_VOICE_ID"];
+  const id =
+    selected && /^[a-z0-9_-]{6,80}$/i.test(selected)
+      ? selected
+      : process.env.ELEVENLABS_VOICE_ID;
   const url = eleven
     ? "https://api.elevenlabs.io/v1/text-to-speech/" +
-      (monkey &&
-      /^[a-z0-9_-]{6,80}$/i.test(process.env.ELEVENLABS_MONKEY_VOICE_ID || "")
-        ? process.env.ELEVENLABS_MONKEY_VOICE_ID
-        : process.env.ELEVENLABS_VOICE_ID) +
+      id +
       "?output_format=mp3_44100_128"
     : "https://api.openai.com/v1/audio/speech";
   const speed =
-    monkey && mood !== "care"
-      ? 1.02
-      : mood === "care"
-        ? 0.87
-        : mood === "bright"
-          ? 0.98
-          : 0.93;
+    mood === "care"
+      ? 0.87
+      : portraits[host].speed + (mood === "bright" ? 0.04 : 0);
   const body = eleven
     ? {
         text: input,
@@ -117,15 +118,16 @@ export async function synthesize(
     : {
         input,
         model: process.env.OPENAI_TTS_MODEL || "gpt-4o-mini-tts",
-        voice: monkey
-          ? process.env.OPENAI_MONKEY_VOICE || "ash"
-          : process.env.OPENAI_TTS_VOICE || "cedar",
+        voice:
+          process.env["OPENAI_" + animal + "_VOICE"] ||
+          (host === 7 ? process.env.OPENAI_TTS_VOICE : undefined) ||
+          portraits[host].voice,
         speed,
         response_format: "mp3",
         instructions:
-          (monkey
-            ? "用自然的中文普通话说原文，像一位机灵亲切的中年男性朋友，语调轻快有笑意，不要夸张，不加词。"
-            : "用自然、地道的中文普通话说原文，不加任何词句。你是一位六十多岁的男长者，音色低沉醇厚、松弛、柔和，在茶桌旁对一位熟悉的晚辈轻声说话。像聊家常，句子长短有别，意群之间自然呼吸；别逐字念，别用播音腔或客服腔。") +
+          "用自然的中文普通话说原文，不加词句。" +
+          portraits[host].style +
+          "。像面对面的老朋友，自然呼吸，不要播音腔。" +
           direction[mood],
       };
   const headers: Record<string, string> = {
