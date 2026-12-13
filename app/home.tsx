@@ -24,6 +24,7 @@ import Outlook from "./outlook";
 import { labels } from "../lib/outlook";
 import { reading, type Day } from "../lib/reading";
 import type { View } from "../lib/state";
+import Master from "./master";
 import Experience from "./experience";
 export type Call = (op: string, v?: unknown) => Promise<View | undefined>;
 export default function Home({
@@ -33,6 +34,7 @@ export default function Home({
   first: Day[];
   initial: number;
 }) {
+  const [quick, Quick] = useState(false);
   const [data, set] = useState<View>(),
     [panel, show] = useState(""),
     [current, select] = useState(initial),
@@ -73,6 +75,7 @@ export default function Home({
   };
   useEffect(() => {
     const pop = () => {
+      Quick(false);
       show("");
       select(
         animals.findIndex(
@@ -144,6 +147,7 @@ export default function Home({
     </div>
   );
   function guardian(i: number) {
+    Quick(false);
     show("");
     if (current !== i) {
       history.pushState(
@@ -171,7 +175,22 @@ export default function Home({
   ];
   return (
     <MotionConfig reducedMotion="user">
-      <div className="zodiacApp">
+      {current === 7 && (
+        <div hidden={quick}>
+          <Master
+            call={call}
+            data={data}
+            error={error}
+            busy={busy}
+            back={() => guardian(-1)}
+            daily={() => {
+              Quick(true);
+              window.scrollTo(0, 0);
+            }}
+          />
+        </div>
+      )}
+      <div className="zodiacApp" hidden={current === 7 && !quick}>
         <header className="appbar">
           <div className="wrap bar">
             <a
@@ -255,7 +274,7 @@ export default function Home({
                       <img src={"/" + i + ".webp"} alt="" />
                       <div>
                         <strong>{signs[i]}</strong>
-                        <span>{name}</span>
+                        <span>{i === 7 ? "与羊大师聊聊" : name}</span>
                         <ChevronRight />
                       </div>
                     </button>
@@ -266,6 +285,17 @@ export default function Home({
           ) : (
             <section className="wrap analysis" key={current}>
               <div className="backbar">
+                {" "}
+                {current === 7 && (
+                  <button
+                    onClick={() => {
+                      Quick(false);
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    返回羊大师
+                  </button>
+                )}
                 <button onClick={() => guardian(-1)}>
                   <ChevronLeft />
                   全部生肖

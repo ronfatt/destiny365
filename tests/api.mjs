@@ -77,3 +77,23 @@ for (const [birth, i] of [
   assert.equal((await r.json()).sign, i);
   assert.equal(r.headers.get("set-cookie"), null);
 }
+
+const guide = await a("mentor", {
+  q: "营业额还行，利润越来越薄",
+  history: [],
+  consent: false,
+});
+assert.equal(guide.turn.source, "本地体验");
+assert.match(guide.turn.action, /订单/);
+assert.equal(
+  (await a("mentor", { q: "我该停药吗", history: [], consent: true })).turn
+    .source,
+  "安全提醒",
+);
+assert(!(await a("load")).turn);
+await a("mentor", { q: "", history: [] }, 400);
+await a(
+  "mentor",
+  { q: "你好", history: Array(9).fill({ q: "", text: "" }) },
+  400,
+);

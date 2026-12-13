@@ -1,3 +1,5 @@
+import { request, mentor, protect } from "../../lib/mentor";
+import { demo } from "../../lib/guide";
 import { reading } from "../../lib/reading";
 import { topics } from "../../lib/outlook";
 import { configured, reserve, settings } from "../../lib/provider";
@@ -193,6 +195,48 @@ export async function POST(req: Request) {
     }
     if (op === "clear") s.messages = [];
     let rev = prev?.revision || 0;
+    if (op === "mentor") {
+      const input = request.parse(v);
+      const { q, history } = input;
+      const safety = protect(q);
+      const respond = (
+        source: string,
+        reply: { text: string; action: string; options: string[] },
+      ) =>
+        Response.json(
+          { ...out, turn: { q, ...reply, source } },
+          { headers: { "Cache-Control": "private, no-store" } },
+        );
+      if (safety)
+        return respond("安全提醒", { text: safety, action: "", options: [] });
+      const fallback = (reason: string) =>
+        respond(
+          reason,
+          demo(
+            history.map((h) => h.q),
+            q,
+          ),
+        );
+      if (!enabled || v.consent !== true) return fallback("本地体验");
+      const counter = "mentor-" + today();
+      if ((s.usage[counter] || 0) >= (premium ? 30 : 10))
+        return fallback("今日 AI 对话已用完 · 本地体验");
+      try {
+        await reserve(id, cfg);
+      } catch {
+        return fallback("AI 忙碌 · 本地体验");
+      }
+      s.usage[counter] = (s.usage[counter] || 0) + 1;
+      await write(id, s, rev++);
+      try {
+        const result = await mentor(input, date, cfg);
+        s.tokens += result.tokens;
+        await write(id, s, rev).catch(() => {});
+        return respond("OpenAI", result.reply);
+      } catch {
+        return fallback("AI 暂不可用 · 本地体验");
+      }
+    }
     if (op === "chat") {
       const q = z.string().trim().min(1).max(400).parse(v.q);
       if ((s.usage[date] || 0) >= (premium ? 30 : 5))

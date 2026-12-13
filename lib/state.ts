@@ -26,6 +26,7 @@ export type State = {
   disabled: boolean;
 };
 export type View = {
+  turn?: import("./guide").Turn;
   pushEnabled: boolean;
   account: boolean;
   media: import("./editor").Catalog["media"];

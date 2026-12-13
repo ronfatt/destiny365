@@ -26,7 +26,7 @@ try {
         await page.evaluate(() => document.body.scrollWidth <= innerWidth),
       );
       assert.doesNotMatch(
-        await page.locator("main").innerText(),
+        await page.locator("main:visible").innerText(),
         /五大命理|五维|紫微|命宫|八字|数术|排盘/,
       );
     };
@@ -41,12 +41,13 @@ try {
     const titles = new Set();
     for (const sign of "鼠牛虎兔龙蛇马羊猴鸡狗猪") {
       await click("查看属" + sign + "的分析");
+      if (sign === "羊") await click("今日运势");
       await page
         .getByText("属" + sign + " · ", { exact: false })
         .first()
         .waitFor();
       await inspect();
-      titles.add(await page.locator("h1").innerText());
+      titles.add(await page.locator(".signHero h1").innerText());
       assert.equal(await page.locator(".advice>div").count(), 4);
       assert.deepEqual(await page.locator(".advice h3").allTextContents(), [
         "事业",
@@ -79,6 +80,7 @@ try {
     await click("我的收藏");
     await page.locator("dialog").getByText("羊 · 觉醒者").click();
     await page.reload({ waitUntil: "networkidle" });
+    await click("今日运势");
     assert.match(await page.locator(".signHero").innerText(), /属羊/);
     await click("全部生肖");
     await click("查生肖");
