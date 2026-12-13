@@ -1,3 +1,4 @@
+import { personalGuide } from "./personal-guide";
 import { LunarUtil } from "lunar-typescript";
 import { util } from "iztro";
 import { calendar, numerology, type chart } from "./engines";
@@ -140,6 +141,9 @@ export function fortune(input: Dialogue, extras: Extras = {}) {
   const same = sign === branch;
   const dayStem = c?.pillars[2]?.[0];
   const god = dayStem ? LunarUtil.SHI_SHEN[dayStem + stem] : undefined;
+  const hourStem = c?.pillars[3]?.[0];
+  const hourGod =
+    dayStem && hourStem ? LunarUtil.SHI_SHEN[dayStem + hourStem] : undefined;
   const relationText = relation(sign, branch);
   const annualHint = same
     ? "回看自己惯常的做法，给原来的安排重新排次序"
@@ -190,6 +194,7 @@ export function fortune(input: Dialogue, extras: Extras = {}) {
         yearData.description.split("｜")[0].trim(),
         relationText,
         god && "日干" + dayStem + "见" + stem + "为" + god,
+        hourGod && "时干" + hourStem + "为" + hourGod,
       ]
         .filter(Boolean)
         .join(" · "),
@@ -246,6 +251,9 @@ export function fortune(input: Dialogue, extras: Extras = {}) {
     (t) => t.text.includes(String(year)) && t.text.includes(topic),
   ).length;
   const area = lenses[topic];
+  const personalView = personal
+    ? personalGuide(topic, god, rhythm, shift.natal, hourGod)
+    : undefined;
   const focus =
     topic === "财运" &&
     shift.name === "太阴" &&
@@ -280,6 +288,7 @@ export function fortune(input: Dialogue, extras: Extras = {}) {
   return {
     year,
     version,
+    personalView,
     sign: signs[sign],
     topic,
     focus,
@@ -338,12 +347,63 @@ export function readingText(f: Fortune) {
     text += "\n" + f.emphasis + "。" + f.detail;
   return text;
 }
+export function personalHeading(f: Fortune) {
+  const p = f.personalView;
+  if (!p) return "";
+  const subject = f.topic === "整体运程" ? "个人运程" : f.topic;
+  const direction = f.arc && p.scene ? p.scene : p.pace;
+  return f.year + " 年的" + subject + "，我会提醒你，" + direction + "。";
+}
 export function localReading(
   input: Dialogue,
   f: Fortune,
   original: Pick<Turn, "text" | "action" | "options">,
 ) {
   if (supportOnly(input.q)) return original;
+  if (f.personalView) {
+    const pv = f.personalView;
+    const question: Record<string, string> = {
+      事业: "你最近更想在现在的位置往前走，还是在考虑换个方向？",
+      财运: "你想先看看守住积蓄，还是找新的收入机会？",
+      感情: "你现在更想认识一个合适的人，还是想把眼前的关系照顾好？",
+      身心: "一天里，你最想为自己留出哪段时间？",
+      人际: "哪段关系让你最想花一点心思？",
+      整体运程: "我们先从事业、感情，还是财运聊起？",
+    };
+    const opts: Record<string, string[]> = {
+      事业: ["我想在现在的工作上突破", "我想换个工作方向"],
+      财运: ["我想守住积蓄", "我想看开源机会"],
+      感情: ["我想认识合适的人", "我想改善相处"],
+      人际: ["家人之间的沟通", "朋友之间的分寸"],
+      身心: ["我想有时间休息", "我想早点睡"],
+      整体运程: ["我想了解事业", "我想看看感情", "我想问财运"],
+    };
+    const heading = personalHeading(f);
+    const context = savingsRoute(input, f);
+    const detail = !f.arc
+      ? (pv.focus || f.line) + f.detail
+      : context
+        ? context.reading.split("。").slice(1, 3).join("。") + "。"
+        : f.line;
+    const advice = repairCase(input)
+      ? "先把下一次保养和长期积蓄分开安排，别急着一次补齐。"
+      : pv.scene
+        ? pv.scene + "，看看接下来哪一步最适合你。"
+        : original.action;
+    return {
+      text:
+        heading +
+        "\n" +
+        (repairCase(input)
+          ? "有笔修车费要顾，也不用把之前存钱的努力一笔勾销。"
+          : "") +
+        detail +
+        "\n" +
+        question[f.topic],
+      action: advice,
+      options: opts[f.topic],
+    };
+  }
   const route = savingsRoute(input, f);
   if (route)
     return {

@@ -202,8 +202,28 @@ export async function POST(req: Request) {
       const input = request.parse(v);
       const { q, history } = input;
       const safety = protect(q);
+      let activeChart = v.profileConsent === true ? c : null;
+      if (v.profileConsent === true && v.birthSession !== undefined) {
+        const supplied = profile
+          .pick({
+            birth: true,
+            lunar: true,
+            leap: true,
+            time: true,
+            approximate: true,
+            tz: true,
+            sex: true,
+          })
+          .extend({ birth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })
+          .parse(v.birthSession);
+        try {
+          activeChart = chart({ ...initial, ...supplied }, today(supplied.tz));
+        } catch {
+          return fail("这组日期、闰月或当地时间对不上。我们再核对一下好吗？");
+        }
+      }
       const f = fortune(input, {
-        chart: v.profileConsent === true ? c : null,
+        chart: activeChart,
         card: v.cardConsent === true ? s.draws[date + "-0"]?.[0] : undefined,
         lines: v.castConsent === true ? s.readings[0] : undefined,
       });

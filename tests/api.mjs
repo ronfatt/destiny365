@@ -119,3 +119,53 @@ assert.equal(
     .basis.factors[4].name,
   "年度牌意（没有代抽）",
 );
+const birthTester = client();
+const birthDetails = {
+  lunar: false,
+  leap: false,
+  tz: "Asia/Kuala_Lumpur",
+  sex: "女",
+  approximate: false,
+};
+const annual = async (birth, time, consent = true) =>
+  (
+    await birthTester("mentor", {
+      q: "事业与工作",
+      history: [],
+      consent: false,
+      profileConsent: consent,
+      birthSession: { ...birthDetails, birth, time },
+    })
+  ).turn;
+const original = await birthTester("load");
+const early = await annual("1991-06-17", "09:15"),
+  late = await annual("1991-06-17", "15:30"),
+  different = await annual("1991-09-22", "15:30");
+for (const reading of [early, late, different]) {
+  assert.equal(reading.basis.sign, "羊");
+  assert.match(reading.text, /2027/);
+  assert.match(reading.basis.factors[0].value, /时干/);
+}
+assert.notEqual(early.action, late.action);
+assert.notEqual(early.text, late.text);
+assert.notEqual(late.text, different.text);
+assert.equal(
+  (await annual("1991-06-17", "15:30", false)).basis.scope,
+  "生肖年度参考",
+);
+const afterBirth = await birthTester("load");
+assert.deepEqual(afterBirth.state.profile, original.state.profile);
+assert(!JSON.stringify(afterBirth).includes("1991-06-17"));
+await birthTester(
+  "mentor",
+  {
+    q: "事业",
+    history: [],
+    profileConsent: true,
+    birthSession: { ...birthDetails, birth: "1991-02-29", time: "" },
+  },
+  400,
+);
+console.log(
+  "Session-only readings, same zodiac and different time checks passed",
+);

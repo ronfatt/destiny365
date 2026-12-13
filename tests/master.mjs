@@ -29,6 +29,7 @@ try {
     assert.match(await page.locator(".masterWords").innerText(), /财运/);
     await button("换个话题");
     await button("事业与工作");
+    await button("先按生肖聊");
     await button("我自己做生意");
     await button("生意越来越难做");
     await button("营业额还行，利润越来越薄");
@@ -56,6 +57,7 @@ try {
     await button("返回对话");
     await button("换个话题");
     await button("爱情与婚姻");
+    await button("先按生肖聊");
     await button("有喜欢的人");
     await page.locator(".takeaway").waitFor();
     assert.match(await page.locator(".masterWords").innerText(), /关系/);

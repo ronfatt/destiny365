@@ -1,3 +1,4 @@
+import { ask, invitation } from "./birth-talk";
 import { welcome, paths, roles, correction } from "./guide";
 
 export const corrected =
@@ -8,6 +9,8 @@ export const farewells = [
 ];
 export const fixedLines = new Set([
   welcome.text,
+  ...Object.values(ask),
+  ...Object.values(invitation),
   corrected,
   ...farewells,
   ...paths.map((p) => p[1]),

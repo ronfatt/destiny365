@@ -514,3 +514,53 @@
   accent-color: var(--champ);
   margin-right: 8px;
 }
+.counsel .askPersonal {
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 0 0 13px;
+  background: linear-gradient(115deg, #d4a86226, #74583a17);
+  border: 1px solid #d9bc8361;
+  color: var(--champ);
+  width: 100%;
+  font-size: 15px;
+  justify-content: start;
+}
+.askPersonal svg:last-child {
+  margin-left: auto;
+}
+.birthTalk p {
+  font-size: 14px;
+  color: #b3c4d9;
+  line-height: 1.8;
+  margin: 12px 0 16px;
+}
+.birthTalk p[role="alert"] {
+  color: #ffcbab;
+}
+.birthTalk .replies button {
+  text-align: center;
+  justify-content: center;
+}
+.birthReview {
+  padding: 14px 18px;
+  border: 1px solid #daba7e4a;
+  border-radius: 14px;
+  line-height: 1.95;
+  color: var(--champ);
+  background: #09162b;
+}
+.birthTalk .birthHours {
+  gap: 6px;
+}
+.birthTalk .birthHours button {
+  font-size: 13px;
+  padding: 6px;
+  min-height: 42px;
+}
+.chartActive {
+  font-size: 13px;
+  color: #a9dcca;
+}
+.chartActive button {
+  color: var(--champ);
+}

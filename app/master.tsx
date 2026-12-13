@@ -1,4 +1,12 @@
 "use client";
+import BirthTalk, { begin, birthPrompt, type Interview } from "./birth-talk";
+import {
+  invitation,
+  birthLike,
+  readDate,
+  blankBirth,
+  type Birth,
+} from "../lib/birth-talk";
 import SageFace from "./sage-face";
 import { useVoice } from "./use-voice";
 import { feeling, farewells, corrected } from "../lib/performance";
@@ -66,6 +74,8 @@ export default function Master({
   back: () => void;
   daily: () => void;
 }) {
+  const [interview, askBirth] = useState<Interview>();
+  const [birth, setSessionBirth] = useState<Birth>();
   const [turns, set] = useState<Turn[]>([]),
     [input, I] = useState(""),
     [pending, P] = useState(""),
@@ -93,14 +103,14 @@ export default function Master({
   const nextRequest = useRef(0);
   const intro = !turns.length && !pending && !ended;
   const closing = farewells[goal ? 1 : 0];
-  const line = ended ? closing : last.text;
+  const line = interview ? birthPrompt(interview) : ended ? closing : last.text;
   const mood = pending ? "thoughtful" : feeling(line, ended ? "" : last.q);
   const service = ai ? data?.voiceService || "device" : "device";
   const voice = useVoice(
     pending || transcript ? "" : line,
     mood,
     service,
-    ended ? undefined : last.ticket,
+    ended || interview ? undefined : last.ticket,
   );
   const speaking = voice.stage === "playing";
   useEffect(() => {
@@ -119,16 +129,51 @@ export default function Master({
       !field.current?.matches(":focus")
     )
       window.scrollTo({ top: 0, behavior: "instant" });
-  }, [last, ended, transcript, pending]);
+  }, [last, ended, transcript, pending, interview]);
   function append(t: Turn) {
     set((x) => [...x, t]);
   }
-  async function send(raw: string) {
+  function clearPersonal() {
+    askBirth(undefined);
+    setSessionBirth(undefined);
+    allowProfile(false);
+    allowCard(false);
+    allowCast(false);
+  }
+  function skipBirth() {
+    if (!interview) return;
+    const topic = interview.topic;
+    clearPersonal();
+    I("");
+    N("");
+    const start = opening(topic, turns);
+    if (start) append(start);
+  }
+  async function send(raw: string, confirmed?: Birth | null) {
     const q = raw.trim();
     if (!q || lock.current || busy || !data) return;
     I("");
     N("");
 
+    if (confirmed === undefined) {
+      if (birthLike(q) || /我的生日|生辰|个人命盘|按生日/.test(q)) {
+        const parsed = readDate(q, blankBirth);
+        const topic = last.q || "整体运程";
+        askBirth(
+          parsed
+            ? {
+                ...begin(topic, "time", parsed),
+                echo: (parsed.lunar ? "农历 " : "公历 ") + parsed.birth,
+              }
+            : begin(topic, "calendar"),
+        );
+        return;
+      }
+      if (intro && Object.hasOwn(invitation, q) && !profileConsent) {
+        askBirth(begin(q));
+        return;
+      }
+    }
     if (q === correction) {
       G("");
       D(false);
@@ -142,7 +187,7 @@ export default function Master({
       field.current?.focus();
       return;
     }
-    const scripted = opening(q, turns);
+    const scripted = confirmed === undefined ? opening(q, turns) : undefined;
     if (scripted) {
       append(scripted);
       return;
@@ -161,14 +206,22 @@ export default function Master({
           history: turns.slice(-8).map(({ q, text }) => ({ q, text })),
           q,
           consent: ai,
-          profileConsent,
+          profileConsent: confirmed !== undefined || profileConsent,
+          birthSession:
+            confirmed !== undefined ? (confirmed ?? undefined) : birth,
           cardConsent,
           castConsent,
         }),
         new Promise((resolve) => setTimeout(resolve, 950)),
       ]);
-      if (r?.turn) append(r.turn);
-      else I(q);
+      if (r?.turn) {
+        if (confirmed !== undefined) {
+          allowProfile(true);
+          setSessionBirth(confirmed ?? undefined);
+          askBirth(undefined);
+        }
+        append(r.turn);
+      } else if (confirmed === undefined) I(q);
     } finally {
       lock.current = false;
       P("");
@@ -192,6 +245,7 @@ export default function Master({
     }
   }
   function reset() {
+    clearPersonal();
     set([]);
     I("");
     N("");
@@ -201,6 +255,7 @@ export default function Master({
     T(false);
   }
   function resume(m: Memory) {
+    clearPersonal();
     set(m.turns);
     G(m.goal);
     D(m.done);
@@ -298,7 +353,7 @@ export default function Master({
             <button
               title="对话记录"
               aria-label="对话记录"
-              disabled={!!pending}
+              disabled={!!pending || !!interview}
               onClick={() => {
                 voice.enable(false);
                 T(!transcript);
@@ -331,7 +386,18 @@ export default function Master({
               )}
             </div>
           )}
-          {transcript ? (
+          {interview && !pending ? (
+            <BirthTalk
+              current={interview}
+              update={askBirth}
+              skip={skipBirth}
+              confirm={(v) => void send(interview.topic, v)}
+              hasChart={!!data?.chart}
+              ai={!!data?.ai && ai}
+              busy={busy}
+              error={error}
+            />
+          ) : transcript ? (
             <div className="log">
               <h2>{year} 年 · 与羊大师的对话</h2>
               {turns.length === 0 && (
@@ -414,6 +480,37 @@ export default function Master({
               </div>
               {!pending && (
                 <>
+                  {!ended && !profileConsent && (intro || last.basis) && (
+                    <button
+                      className="askPersonal"
+                      disabled={!data || busy}
+                      onClick={() => {
+                        I("");
+                        askBirth(begin(last.q || "整体运程"));
+                      }}
+                    >
+                      <Orbit />
+                      {intro
+                        ? "看看我的个人运程"
+                        : "结合我的生日，再看看这件事"}
+                      <ChevronRight />
+                    </button>
+                  )}
+                  {!ended && profileConsent && (
+                    <div className="sanLinks chartActive">
+                      <span>
+                        ✦ 正在参考{birth ? "本次出生资料" : "已有档案"}
+                      </span>
+                      <button
+                        onClick={() =>
+                          askBirth(begin(last.q || "整体运程", "calendar"))
+                        }
+                      >
+                        更正
+                      </button>
+                      <button onClick={reset}>清除并重新聊</button>
+                    </div>
+                  )}
                   {!ended && last.basis && (
                     <details key={turns.length} className="whySage">
                       <summary>
@@ -557,7 +654,7 @@ export default function Master({
                               AI 时会将这些结果提供给
                               OpenAI，原始生日和日记不会发送。取消后可换话题清除上文。
                             </p>
-                            {data.chart && (
+                            {data.chart && !birth && (
                               <label>
                                 <input
                                   type="checkbox"
@@ -633,7 +730,7 @@ export default function Master({
             </>
           )}
           {note && <p role="status">{note}</p>}
-          {error && <p role="alert">{error}</p>}
+          {error && !interview && <p role="alert">{error}</p>}
         </section>
       </div>
     </main>
