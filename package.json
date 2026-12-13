@@ -1,0 +1,50 @@
+{
+  "name": "destiny",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --import tsx lib/engines.test.ts && node --import tsx tests/editor.mjs && node tests/db.mjs",
+    "build": "next build --webpack",
+    "dev": "next dev --webpack",
+    "start": "next start",
+    "smoke": "node tests/smoke.mjs",
+    "integration": "node tests/api.mjs && node tests/smoke.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "dependencies": {
+    "@fontsource/cinzel": "5.3.1",
+    "@fontsource/noto-serif-sc": "5.3.2",
+    "@js-temporal/polyfill": "0.5.1",
+    "@supabase/supabase-js": "2.120.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "iztro": "2.6.5",
+    "lucide-react": "1.91.0",
+    "lunar-typescript": "1.8.8",
+    "motion": "15.0.2",
+    "next": "16.5.1",
+    "openai": "7.74.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "3.11.3",
+    "tailwindcss": "4.3.5",
+    "web-push": "4.0.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/web-push": "3.6.4",
+    "playwright": "1.66.0",
+    "prettier": "3.10.2",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "private": true
+}

@@ -1,0 +1,223 @@
+import { configured, reserve, settings } from "../../lib/provider";
+import { subscribe, pushEnabled } from "../../lib/reminders";
+import { catalog, published } from "../../lib/editor";
+import { cookies } from "next/headers";
+import { randomUUID, createHash } from "node:crypto";
+import { Temporal } from "@js-temporal/polyfill";
+import { z } from "zod";
+import { read, write, remote } from "../../lib/store";
+import { profile, initial, chart, calendar, today } from "../../lib/engines";
+import { draw, cast } from "../../lib/random";
+import { xp, cards, signs, hex } from "../../lib/content";
+import { explain, risky } from "../../lib/oracle";
+import type { State, View } from "../../lib/state";
+const fail = (error: string) => Response.json({ error }, { status: 400 });
+export async function POST(req: Request) {
+  if (
+    req.headers.get("content-type") !== "application/json" ||
+    req.headers.get("sec-fetch-site") === "cross-site"
+  )
+    return fail("请求无效");
+  try {
+    const raw = await req.text();
+    if (raw.length > 12000) return fail("内容太长");
+    const { op, v } = JSON.parse(raw),
+      jar = await cookies();
+    let token = jar.get("d365")?.value;
+    if (!token) {
+      token = randomUUID();
+      jar.set("d365", token, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: req.headers.get("x-forwarded-proto") === "https",
+        maxAge: 31536000,
+        path: "/",
+      });
+    }
+    let id = createHash("sha256").update(token).digest("hex");
+    const auth = req.headers.get("authorization");
+    if (auth && !remote) return fail("Supabase 服务端未配置");
+    if (remote && auth) {
+      const { data } = await remote.auth.getUser(auth.slice(7));
+      if (!data.user) return fail("请重新登录");
+      id = data.user.id;
+    }
+    const prev = await read(id);
+    const s: State = prev?.body ?? {
+      profile: initial,
+      joined: false,
+      awards: {},
+      draws: {},
+      lines: [],
+      readings: [],
+      journal: {},
+      saved: {},
+      messages: [],
+      usage: {},
+      tokens: 0,
+      expires: "",
+      bills: [],
+      disabled: false,
+    };
+    if (op === "profile") {
+      s.profile = profile.parse(v);
+      s.joined = true;
+    }
+    if (
+      !Intl.supportedValuesOf("timeZone").includes(s.profile.tz) &&
+      ![
+        "Asia/Kuala_Lumpur",
+        "Asia/Singapore",
+        "Asia/Shanghai",
+        "Asia/Taipei",
+        "Asia/Hong_Kong",
+      ].includes(s.profile.tz)
+    )
+      return fail("无效时区");
+    const p = s.profile,
+      date = today(p.tz),
+      d = Temporal.PlainDate.from(date),
+      c = chart(p, date);
+    if (c) p.sign = c.sign;
+    const { body: db } = await catalog(),
+      { prices } = db;
+    const day = published(db, date, p.sign),
+      premium = s.expires > date;
+    if (op === "push") await subscribe(id, v, p.tz);
+    const cfg = (await settings()).body.current,
+      enabled = configured(cfg);
+    const out: View = {
+      pushEnabled,
+      account: !!auth,
+      media: Object.fromEntries(
+        Object.entries(db.media).filter(([, x]) => x.release <= today()),
+      ),
+      state: s,
+      day,
+      chart: c,
+      prices,
+      ai: enabled,
+      admin: false,
+    };
+    if (op === "calendar") {
+      const start = Temporal.PlainDate.from(
+        z
+          .string()
+          .regex(/^20\d\d-\d\d-01$/)
+          .parse(v),
+      );
+      out.calendar = Array.from({ length: start.daysInMonth }, (_, i) =>
+        published(db, start.add({ days: i }).toString(), p.sign),
+      );
+    }
+    function award(task: keyof typeof xp) {
+      const period =
+        task === "周读"
+          ? d.subtract({ days: d.dayOfWeek - 1 }).toString()
+          : task === "月目标"
+            ? date.slice(0, 7)
+            : date;
+      s.awards[period + task] = xp[task];
+    }
+    if (op === "task")
+      award(z.enum(["签到", "阅读", "行动", "周读", "月目标"]).parse(v));
+    if (op === "journal" && !s.disabled) {
+      const fields = z.array(z.string().max(1000)).length(6).parse(v);
+      if (!fields.join("").trim()) return fail("请先记录心情或写一点感想");
+      s.journal[date] = fields;
+      if (fields.slice(1).join("").trim()) award("反思");
+    }
+    if (op === "disable") s.disabled = !s.disabled;
+    if (op === "delete") delete s.journal[z.iso.date().parse(v)];
+    if (op === "save") {
+      const k = z.string().min(1).max(100).parse(v);
+      if (Object.hasOwn(s.saved, k)) delete s.saved[k];
+      else if (!Object.hasOwn(Object.prototype, k)) s.saved[k] = date;
+    }
+    if (op === "draw") {
+      const spread = z.number().int().min(0).max(5).parse(v);
+      if (spread && !premium) return fail("多张牌阵需要 Premium 测试会员");
+      s.draws[date + "-" + spread] ??= draw(spread ? 3 : 1);
+    }
+    if (op === "cast") {
+      if (s.lines.length === 6) s.lines = [];
+      s.lines.push(cast());
+      if (s.lines.length === 6)
+        s.readings = [s.lines, ...s.readings].slice(0, 100);
+    }
+    if (op === "buy" && !premium) {
+      const i = z.number().int().min(0).max(2).parse(v);
+      s.expires = d.add({ months: [1, 3, 12][i] }).toString();
+      s.bills.unshift(
+        date + " · Sandbox RM " + prices[i].toFixed(2) + " · 到期 " + s.expires,
+      );
+    }
+    if (op === "refund" && premium) {
+      s.expires = "";
+      s.bills.unshift(date + " · 已模拟退款");
+    }
+    if (op === "clear") s.messages = [];
+    let rev = prev?.revision || 0;
+    if (op === "chat") {
+      const q = z.string().trim().min(1).max(400).parse(v.q);
+      if ((s.usage[date] || 0) >= (premium ? 30 : 5))
+        return fail("已达到今日对话上限");
+      s.usage[date] = (s.usage[date] || 0) + 1;
+      await write(id, s, rev++);
+      const facts =
+        v.consent === true
+          ? {
+              date,
+              生肖: signs[p.sign],
+              日干支: day.gz,
+              主题: day.theme,
+              八字: c?.pillars,
+              命宫: c?.zi?.soul,
+              数字: c?.numbers.个人日.value,
+              牌: s.draws[date + "-0"]?.map(
+                (x) => cards[x.id].name + (x.rev ? "逆位" : "正位"),
+              ),
+              象征卦: hex[day.hex],
+            }
+          : { date };
+      let reply =
+        "请结合现实证据和合资格专业人士的意见，不宜依赖象征解读作重大决定。";
+      if (!risky.test(q)) {
+        reply =
+          "本地反思练习 · " +
+          (v.consent === true
+            ? day.theme + "。" + day.action + "。"
+            : "先写下你能确定的事实和仍待核实的假设。") +
+          "\n" +
+          (/感情|沟通|关系/.test(q)
+            ? "如果用「我感到」开始对话，你想让对方知道什么？"
+            : /工作|事业/.test(q)
+              ? "本周哪一个可交付的成果能检验你的想法？"
+              : "今天能迈出的最小一步是什么？");
+        if (enabled)
+          try {
+            await reserve(id, cfg);
+            const r = await explain(q, facts, cfg);
+            reply = r.answer;
+            s.tokens += r.tokens;
+          } catch {
+            reply = "AI 暂不可用，仅显示已知资料。";
+          }
+      }
+      s.messages.push([
+        q,
+        reply +
+          "\n依据 · " +
+          Object.values(facts).filter(Boolean).join(" / ") +
+          "\n象征解读仅供反思。",
+      ]);
+      s.messages = s.messages.slice(-50);
+    }
+    if (!prev || !["load", "calendar"].includes(op)) await write(id, s, rev);
+    return Response.json(out, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  } catch {
+    return fail("操作未完成，请检查日期、闰月和时区，或刷新重试。");
+  }
+}

@@ -1,0 +1,24 @@
+import { PGlite } from "@electric-sql/pglite";
+import { readFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+const db = new PGlite();
+await db.exec(
+  "create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);",
+);
+await db.exec(await readFile("supabase/migrations/001_destiny.sql", "utf8"));
+const { rows } = await db.query(
+  "select count(*) from pg_tables where schemaname='destiny' and rowsecurity",
+);
+console.log(rows[0].count, "RLS tables in destiny");
+await db.exec(
+  "set role service_role; insert into public.app_sessions values('test','{}',1);reset role;",
+);
+for (const role of ["anon", "authenticated"]) {
+  await db.exec("set role " + role);
+  await assert.rejects(
+    db.query("select * from public.app_sessions"),
+    /permission denied/,
+  );
+  await db.exec("reset role");
+}
+await db.close();

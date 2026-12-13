@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+const url = process.env.TEST_URL || "http://127.0.0.1:3000";
+function client() {
+  let cookie = "";
+  return async (op, v, code = 200) => {
+    const r = await fetch(url + "/api", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", cookie },
+      body: JSON.stringify({ op, v }),
+    });
+    cookie = r.headers.get("set-cookie")?.split(";")[0] || cookie;
+    assert.equal(r.status, code, op);
+    return r.json();
+  };
+}
+const a = client(),
+  b = client(),
+  first = await a("load");
+assert.equal(
+  (await a("task", "签到")).state.awards[first.day.date + "签到"],
+  5,
+);
+assert.equal(Object.keys((await a("task", "签到")).state.awards).length, 1);
+await a("task", "反思", 400);
+await a("draw", 1, 400);
+await a("buy", 0);
+const spread = (await a("draw", 1)).state.draws[first.day.date + "-1"];
+assert.equal(new Set(spread.map((x) => x.id)).size, 3);
+await a("refund");
+await a("draw", 2, 400);
+await a("journal", ["平静", "测试", "", "", "", ""]);
+assert.equal(Object.keys((await b("load")).state.journal).length, 0);
+await a("delete", first.day.date);
+assert.equal(Object.keys((await a("load")).state.journal).length, 0);
+for (let i = 0; i < 6; i++)
+  assert.equal((await a("cast")).state.lines.length, i + 1);
+assert.equal((await a("calendar", "2028-02-01")).calendar.length, 29);
+assert.equal(
+  (
+    await a("profile", {
+      ...first.state.profile,
+      birth: "2000-02-29",
+      time: "11:20",
+      sex: "男",
+    })
+  ).chart.zi.palaces.length,
+  12,
+);
+assert.equal(
+  (
+    await a("chat", { q: "想辞职", consent: false })
+  ).state.messages[0][1].includes("专业人士"),
+  true,
+);
+assert.equal((await fetch(url + "/api/admin", { method: "POST" })).status, 403);
+assert.equal((await fetch(url + "/api/cron")).status, 403);
+console.log(
+  "Entitlements, records, calendar, chart, oracle and access checks passed",
+);

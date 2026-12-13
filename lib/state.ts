@@ -1,0 +1,30 @@
+import type { Profile, chart, calendar } from "./engines";
+import type { Draw } from "./content";
+export type State = {
+  profile: Profile;
+  joined: boolean;
+  awards: Record<string, number>;
+  draws: Record<string, Draw>;
+  lines: number[];
+  readings: number[][];
+  journal: Record<string, string[]>;
+  saved: Record<string, string>;
+  messages: string[][];
+  usage: Record<string, number>;
+  tokens: number;
+  expires: string;
+  bills: string[];
+  disabled: boolean;
+};
+export type View = {
+  pushEnabled: boolean;
+  account: boolean;
+  media: import("./editor").Catalog["media"];
+  state: State;
+  day: ReturnType<typeof calendar>;
+  chart: ReturnType<typeof chart>;
+  prices: number[];
+  ai: boolean;
+  admin: boolean;
+  calendar?: ReturnType<typeof calendar>[];
+};
