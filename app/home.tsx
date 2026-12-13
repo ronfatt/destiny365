@@ -286,7 +286,10 @@ export default function Home({
               >
                 <div>
                   <em>
-                    属{r.sign} · {names[current]}
+                    属{r.sign} ·{" "}
+                    {r.generated
+                      ? m + "月" + d + "日 AI 今日解读"
+                      : names[current]}
                   </em>
                   <h1>{r.title}</h1>
                   <p>{r.summary}</p>
@@ -298,7 +301,7 @@ export default function Home({
                   <small>
                     {m}月{d}日 · 今日提醒
                   </small>
-                  <h2>{r.today.title}</h2>
+                  {!r.generated && <h2>{r.today.title}</h2>}
                   <p>{r.today.text}</p>
                   {mine && data && <p>{personalTip(data)}</p>}
                 </div>

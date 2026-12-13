@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "node --import tsx lib/engines.test.ts && node --import tsx tests/editor.mjs && node tests/db.mjs",
+    "test": "node --import tsx lib/engines.test.ts && node --import tsx tests/editor.mjs && node --import tsx tests/daily.mjs && node tests/db.mjs",
     "build": "next build --webpack",
     "dev": "next dev --webpack",
     "start": "next start",

@@ -6,6 +6,8 @@ import { risky } from "./oracle";
 import { signs } from "./content";
 export type Role = "Super Admin" | "Admin" | "Editor" | "Reviewer";
 export type Entry = {
+  auto?: boolean;
+  ai?: { body: string; model: string; version: string };
   theme: string;
   action: string;
   status: "draft" | "review" | "scheduled" | "published" | "archived";
@@ -31,7 +33,8 @@ export type Catalog = {
     }
   >;
 };
-const key = "public-catalog-v1";
+export const catalogKey = "public-catalog-v1";
+const key = catalogKey;
 export async function catalog() {
   return (
     (await read<Catalog>(key)) || {
@@ -49,7 +52,13 @@ export function published(db: Catalog, date: string, sign: number) {
   const day = calendar(date, sign),
     entry = db.entries[date + "-" + sign];
   return entry?.status === "published"
-    ? { ...day, theme: entry.theme, action: entry.action, edited: true }
+    ? {
+        ...day,
+        theme: entry.theme,
+        action: entry.action,
+        edited: true,
+        article: entry.ai?.body,
+      }
     : { ...day, edited: false };
 }
 const safe = z
@@ -113,7 +122,7 @@ export async function edit(
         const k = date + "-" + i;
         if (body.entries[k]) continue;
         const { theme, action } = calendar(date, i);
-        body.entries[k] = { theme, action, status: "draft" };
+        body.entries[k] = { theme, action, status: "draft", auto: true };
         audit(k, null, body.entries[k]);
       }
     }
@@ -125,11 +134,12 @@ export async function edit(
         body.entries[k] = next;
       }
   } else if (op === "change") {
-    const { date, sign, theme, action, status } = z
+    const { date, sign, theme, action, status, article } = z
       .object({
         date: z.iso.date(),
         sign: z.number().int().min(0).max(11),
         theme: safe,
+        article: z.union([z.literal(""), safe]).optional(),
         action: safe,
         status: z.enum([
           "draft",
@@ -153,7 +163,13 @@ export async function edit(
       (status === "published" && date > today())
     )
       throw Error();
-    body.entries[k] = { theme, action, status };
+    if (article && !old?.ai) throw Error();
+    body.entries[k] = {
+      theme,
+      action,
+      status,
+      ...(old?.ai && article ? { ai: { ...old.ai, body: article } } : {}),
+    };
     audit(k, old, body.entries[k]);
   } else throw Error();
   if (body.audit.length !== original) await write(key, body, revision);

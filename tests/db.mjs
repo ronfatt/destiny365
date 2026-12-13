@@ -5,6 +5,9 @@ const db = new PGlite();
 await db.exec(
   "create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);",
 );
+await db.exec(
+  await readFile("supabase/migrations/000_session_store.sql", "utf8"),
+);
 await db.exec(await readFile("supabase/migrations/001_destiny.sql", "utf8"));
 const { rows } = await db.query(
   "select count(*) from pg_tables where schemaname='destiny' and rowsecurity",

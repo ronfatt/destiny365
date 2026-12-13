@@ -11,6 +11,7 @@ export default function Admin() {
       date: string;
       database: string;
       provider: string;
+      daily: { tokens: number; calls: number; last: string; running: boolean };
       settings?: {
         current: import("../../lib/provider").Provider;
         audit: unknown[];
@@ -149,6 +150,46 @@ export default function Admin() {
           )}
           {section === 1 && (
             <>
+              {data && (
+                <section className="panel">
+                  <h3>每日生肖解读 · {data.date}</h3>
+                  <p>
+                    {data.provider === "OpenAI"
+                      ? data.daily.running
+                        ? "正在生成"
+                        : data.daily.last
+                      : "OpenAI 未启用，请检查服务器密钥和模型设置。"}
+                  </p>
+                  <p>
+                    今日 AI 文章{" "}
+                    {
+                      Object.entries(db.entries).filter(
+                        ([k, v]) =>
+                          k.startsWith(data.date) &&
+                          v.ai &&
+                          v.status === "published",
+                      ).length
+                    }{" "}
+                    / 12 · 请求 {data.daily.calls} 次 · {data.daily.tokens}{" "}
+                    tokens
+                  </p>
+                  {(data.role === "Admin" || data.role === "Super Admin") && (
+                    <button
+                      disabled={
+                        msg === "处理中…" ||
+                        data.provider !== "OpenAI" ||
+                        data.daily.running
+                      }
+                      onClick={() => api("daily")}
+                    >
+                      补齐今日 AI 解读
+                    </button>
+                  )}
+                  <p>
+                    通过安全与重复检查后自动发布。已有文章和人工编辑的稿件会保留。
+                  </p>
+                </section>
+              )}
               <div className="row">
                 <button onClick={() => api("generate", 7)}>
                   生成 7 天草稿
@@ -192,6 +233,18 @@ export default function Admin() {
                   placeholder="主题"
                   defaultValue={entry?.theme}
                 />
+                {entry?.ai && (
+                  <label>
+                    正文 · {entry.ai.model}
+                    <textarea
+                      name="article"
+                      defaultValue={entry.ai.body}
+                      rows={6}
+                      maxLength={220}
+                      required
+                    />
+                  </label>
+                )}
                 <textarea
                   required
                   name="action"

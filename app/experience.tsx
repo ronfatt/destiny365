@@ -470,6 +470,7 @@ export default function Experience(props: Props) {
         <div className="panel">
           <em>今天的小提醒</em>
           <h2>{info.today.title}</h2>
+          {info.generated && <p>{info.summary}</p>}
           <p>{info.today.text}</p>
           <p>{personalTip(data)}</p>
           <div className="row">

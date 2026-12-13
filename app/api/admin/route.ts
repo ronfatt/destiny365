@@ -1,3 +1,5 @@
+import { dailyStatus, generateDaily } from "../../../lib/daily";
+export const maxDuration = 210;
 import { createHash, timingSafeEqual } from "node:crypto";
 import { edit, type Role } from "../../../lib/editor";
 import { configure, settings, configured } from "../../../lib/provider";
@@ -43,13 +45,24 @@ export async function POST(req: Request) {
         { headers: { "Cache-Control": "no-store" } },
       );
     }
-    const body = await edit(role, actor, providerOp ? "load" : op, v);
+    if (op === "daily") {
+      if (role !== "Super Admin" && role !== "Admin")
+        return new Response(null, { status: 403 });
+      await generateDaily(today(), actor);
+    }
+    const body = await edit(
+      role,
+      actor,
+      providerOp || op === "daily" ? "load" : op,
+      v,
+    );
     const provider = (await settings()).body;
     return Response.json(
       {
         body,
         role,
         date: today(),
+        daily: await dailyStatus(today()),
         database: remote ? "Supabase" : "SQLite",
         settings: role === "Super Admin" ? provider : null,
         provider: configured(provider.current) ? "OpenAI" : "未启用",

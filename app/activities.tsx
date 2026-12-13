@@ -504,6 +504,7 @@ export default function Activities({
                 ? "这天的提醒还没发布"
                 : reading(zodiac, day).today.title}
             </h3>
+            {day.date <= date && day.article && <p>{day.article}</p>}
             <p>{day.date <= date && reading(zodiac, day).today.text}</p>
             {Object.keys(s.awards)
               .filter((x) => x.startsWith(day.date))

@@ -146,8 +146,9 @@ export function reading(i: number, d: Day) {
       : { title: headlines[focus], text: leads[focus] };
   return {
     sign: signs[i],
-    title,
-    summary,
+    title: d.article ? d.theme : title,
+    summary: d.article || summary,
+    generated: !!d.article,
     work,
     money,
     love,
