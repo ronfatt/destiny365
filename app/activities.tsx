@@ -1,3 +1,5 @@
+import Outlook from "./outlook";
+import { labels } from "../lib/outlook";
 import { reading } from "../lib/reading";
 import Art from "./card";
 import { guaAdvice, tarotName, areas } from "../lib/content";
@@ -305,6 +307,11 @@ export default function Activities({
       </>
     );
   if (panel === "人生记录") {
+    const plans = Object.entries(s.plans || {})
+      .filter(
+        ([k]) => k <= date && Date.parse(date) - Date.parse(k) < 7 * 86400000,
+      )
+      .sort(([a], [b]) => b.localeCompare(a));
     const moods = ["低落", "疲倦", "平静", "愉快", "充实"],
       entries = Object.entries(s.journal).sort(([a], [b]) =>
         b.localeCompare(a),
@@ -312,6 +319,23 @@ export default function Activities({
     return (
       <>
         <p>{date} · 仅本会话可见，不向 AI 提供</p>
+        {plans.length > 0 && (
+          <div className="panel">
+            <h3>
+              近七天 · 完成了 {plans.filter(([, p]) => p.done).length} 件事
+            </h3>
+            {plans.map(([k, p]) => (
+              <p key={k}>
+                <strong>
+                  {k.slice(5)} · {labels[p.topic]} ·{" "}
+                  {p.done ? "已完成" : "未打卡"}
+                </strong>
+                <br />
+                {p.action}
+              </p>
+            ))}
+          </div>
+        )}
         {!s.disabled && (
           <>
             <div className="row">
@@ -504,8 +528,9 @@ export default function Activities({
                 ? "这天的提醒还没发布"
                 : reading(zodiac, day).today.title}
             </h3>
-            {day.date <= date && day.article && <p>{day.article}</p>}
+            {day.date <= date && <p>{reading(zodiac, day).summary}</p>}
             <p>{day.date <= date && reading(zodiac, day).today.text}</p>
+            {day.date <= date && <Outlook areas={reading(zodiac, day).areas} />}
             {Object.keys(s.awards)
               .filter((x) => x.startsWith(day.date))
               .map((x) => x.slice(10))

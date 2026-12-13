@@ -1,3 +1,5 @@
+import { reading } from "../../lib/reading";
+import { topics } from "../../lib/outlook";
 import { configured, reserve, settings } from "../../lib/provider";
 import { subscribe, pushEnabled } from "../../lib/reminders";
 import { catalog, published } from "../../lib/editor";
@@ -127,6 +129,33 @@ export async function POST(req: Request) {
     }
     if (op === "task")
       award(z.enum(["签到", "阅读", "行动", "周读", "月目标"]).parse(v));
+    if (op === "plan") {
+      const request = z
+        .object({
+          date: z.literal(date),
+          sign: z.number().int().min(0).max(11),
+          topic: z.enum(topics),
+          mode: z.enum(["choose", "done", "clear"]),
+        })
+        .parse(v);
+      const { sign, topic, mode } = request;
+      const plans = (s.plans ??= {});
+      const current = plans[date];
+      if (mode === "choose") {
+        const action = reading(sign, out.days[sign]).areas[topic].action;
+        if (action !== v.action) return fail("建议已更新，请刷新后再选");
+        if (current) return fail("今天已经选过了，先取消再换一个吧");
+        plans[date] = { sign, topic, action, done: false };
+      } else {
+        if (!current || current.sign !== sign || current.topic !== topic)
+          return fail("请刷新后再试");
+        if (mode === "clear") delete plans[date];
+        else {
+          current.done = true;
+          award("行动");
+        }
+      }
+    }
     if (op === "journal" && !s.disabled) {
       const fields = z.array(z.string().max(1000)).length(6).parse(v);
       if (!fields.join("").trim()) return fail("请先记录心情或写一点感想");

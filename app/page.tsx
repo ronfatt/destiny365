@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { bootstrapDaily } from "../lib/daily";
+import { bootstrapDaily, eligible } from "../lib/daily";
 export const maxDuration = 210;
 import Home from "./home";
 import { catalog, published } from "../lib/editor";
@@ -21,7 +21,7 @@ export default async function Page({
     process.env.OPENAI_API_KEY &&
     animals.some((_, i) => {
       const e = config.body.entries[date + "-" + i];
-      return !e || e.auto;
+      return eligible(e);
     })
   ) {
     after(async () => {

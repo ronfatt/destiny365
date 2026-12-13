@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { Catalog } from "../../lib/editor";
 import { createClient } from "@supabase/supabase-js";
+import { topics, labels } from "../../lib/outlook";
 import { signs } from "../../lib/content";
 export default function Admin() {
   const [key, K] = useState(""),
@@ -233,6 +234,14 @@ export default function Admin() {
                   placeholder="主题"
                   defaultValue={entry?.theme}
                 />
+                {entry?.ai?.areas &&
+                  topics.map((k) => (
+                    <div key={k}>
+                      <strong>{labels[k]}</strong>
+                      <p>{entry.ai!.areas![k].insight}</p>
+                      <p>{entry.ai!.areas![k].action}</p>
+                    </div>
+                  ))}
                 {entry?.ai && (
                   <label>
                     正文 · {entry.ai.model}

@@ -87,6 +87,15 @@ test("readings keep each sign distinct, stable and jargon free", () => {
   ] as const) {
     assert.equal(new Set(readings.map((x) => x[key])).size, 12);
   }
+  for (const k of ["career", "wealth", "love", "health"] as const) {
+    assert.equal(new Set(readings.map((x) => x.areas[k].action)).size, 12);
+    readings.forEach((x, i) =>
+      assert.notEqual(
+        x.areas[k].insight,
+        reading(i, calendar("2026-12-14", i)).areas[k].insight,
+      ),
+    );
+  }
   readings.forEach((x, i) => {
     assert.deepEqual(x, reading(i, calendar(now, i)));
     assert.doesNotMatch(

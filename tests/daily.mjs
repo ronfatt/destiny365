@@ -22,8 +22,9 @@ function article(sign) {
   return {
     sign,
     title: x.title,
-    body: x.summary + x.work + x.love,
-    tip: x.rest,
+    body: x.summary + x.annualSummary.slice(0, 42),
+    areas: x.areas,
+    tip: x.today.text + "。给自己一点时间。",
   };
 }
 const writer = async (instructions, input, cfg) => {
@@ -31,7 +32,7 @@ const writer = async (instructions, input, cfg) => {
   const task = JSON.parse(input);
   assert.equal(cfg.model, "test-only");
   assert(!/journal|profile|messages|birthday|email/.test(input));
-  assert.equal(task.assignments.length, 3);
+  assert.equal(task.assignments.length, 2);
   if (calls > 1) assert(task.avoid.length > 0);
   return {
     articles: task.assignments.map((a) => article(a.sign)),
@@ -51,17 +52,28 @@ assert.equal(
   12,
   JSON.stringify(concurrent),
 );
-assert.equal(calls, 4);
-assert.equal((await daily.dailyStatus(date)).tokens, 1700);
+assert.equal(calls, 6);
+assert.equal((await daily.dailyStatus(date)).tokens, 2550);
 const db = (await editor.catalog()).body;
 for (let i = 0; i < 12; i++) {
   const info = lib.reading(i, editor.published(db, date, i));
   assert(info.generated);
+  assert.deepEqual(info.areas, article(content.signs[i]).areas);
   assert.equal(info.summary, article(content.signs[i]).body);
 }
 await daily.generateDaily(date, "test", writer);
-assert.equal(calls, 4);
+assert.equal(calls, 6);
 const old = article("鼠");
+assert(daily.eligible({ status: "published", ai: { version: "daily-zh-v1" } }));
+assert(!daily.eligible({ status: "archived", ai: { version: "daily-zh-v1" } }));
+assert(!daily.eligible({ status: "published", theme: "人工审核" }));
+assert(!daily.quality({ ...old, areas: undefined }, []));
+const unsafe = structuredClone(old);
+unsafe.areas.health.action = "今晚一定会生病，必须吃药。";
+assert(!daily.quality(unsafe, []));
+const clone = structuredClone(article("牛"));
+clone.areas.wealth = old.areas.wealth;
+assert(!daily.quality(clone, [old]));
 assert(!daily.quality({ ...old, title: "换个说法试试看" }, [old]));
 assert(!daily.quality({ ...old, tip: "只要付费，你今天就一定会发财。" }, []));
 const manual = {

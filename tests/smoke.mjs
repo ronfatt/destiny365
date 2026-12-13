@@ -48,11 +48,26 @@ try {
       await inspect();
       titles.add(await page.locator("h1").innerText());
       assert.equal(await page.locator(".advice>div").count(), 4);
+      assert.deepEqual(await page.locator(".advice h3").allTextContents(), [
+        "事业",
+        "财运",
+        "感情",
+        "健康",
+      ]);
+      assert.match(await page.locator(".signHero").innerText(), /整体运势/);
       if (sign === "羊") {
         await page.screenshot({
           path: "/tmp/detail" + width + ".jpg",
           fullPage: true,
         });
+        await click("选为今日行动");
+        await click("我做到了");
+        await click("看近七天");
+        await page
+          .locator("dialog")
+          .getByText(/完成了 1 件事/)
+          .waitFor();
+        await click("关闭");
         await click("收藏");
         await page.getByRole("button", { name: "已收藏" }).waitFor();
         await click("设为我的生肖");
@@ -74,8 +89,8 @@ try {
     await page.locator("dialog .calendar button").first().waitFor();
     assert.equal(await page.locator("dialog select").inputValue(), "3");
     assert.equal(
-      await page.locator("dialog .panel h3").innerText(),
-      await page.locator(".dailyNote h2").innerText(),
+      await page.locator("dialog .panel > h3").innerText(),
+      await page.locator(".signHero h1").innerText(),
     );
     await click("关闭");
     await click("我的");

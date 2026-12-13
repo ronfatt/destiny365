@@ -7,7 +7,12 @@ import { signs } from "./content";
 export type Role = "Super Admin" | "Admin" | "Editor" | "Reviewer";
 export type Entry = {
   auto?: boolean;
-  ai?: { body: string; model: string; version: string };
+  ai?: {
+    areas?: import("./outlook").Areas;
+    body: string;
+    model: string;
+    version: string;
+  };
   theme: string;
   action: string;
   status: "draft" | "review" | "scheduled" | "published" | "archived";
@@ -58,6 +63,7 @@ export function published(db: Catalog, date: string, sign: number) {
         action: entry.action,
         edited: true,
         article: entry.ai?.body,
+        areas: entry.ai?.areas,
       }
     : { ...day, edited: false };
 }

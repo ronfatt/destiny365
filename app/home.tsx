@@ -13,10 +13,6 @@ import {
   ChevronDown,
   ChevronLeft,
   Sun,
-  BriefcaseBusiness,
-  Wallet,
-  Heart,
-  Leaf,
   Search,
   ArrowRight,
   Compass,
@@ -24,7 +20,9 @@ import {
 } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { signs, names, animals, levels, limits } from "../lib/content";
-import { reading, personalTip, type Day } from "../lib/reading";
+import Outlook from "./outlook";
+import { labels } from "../lib/outlook";
+import { reading, type Day } from "../lib/reading";
 import type { View } from "../lib/state";
 import Experience from "./experience";
 export type Call = (op: string, v?: unknown) => Promise<View | undefined>;
@@ -161,6 +159,7 @@ export default function Home({
     current < 0
       ? null
       : reading(current, data?.days?.[current] || first[current]);
+  const plan = state?.plans?.[day.date];
   const favorite = "守护者 · " + names[current];
   const saved = !!state?.saved[favorite];
   const mine = state?.joined && sign === current;
@@ -230,7 +229,7 @@ export default function Home({
                   <h1>
                     每一天，<b>遇见不同的自己。</b>
                   </h1>
-                  <p>工作、感情、生活，今天该留意什么？</p>
+                  <p>事业、财运、感情、健康，今天先顾哪一件？</p>
                 </div>
               </section>
               <section className="wrap chooser">
@@ -286,43 +285,93 @@ export default function Home({
               >
                 <div>
                   <em>
-                    属{r.sign} ·{" "}
-                    {r.generated
-                      ? m + "月" + d + "日 AI 今日解读"
-                      : names[current]}
+                    属{r.sign} · {m}月{d}日 · 整体运势
                   </em>
                   <h1>{r.title}</h1>
                   <p>{r.summary}</p>
+                  <small>
+                    {r.generated ? "AI 今日解读" : "编辑版"}
+                    {!r.generated && data?.ai ? " · AI 解读暂未发布" : ""}
+                  </small>
                 </div>
               </div>
               <div className="dailyNote">
                 <Sun />
                 <div>
-                  <small>
-                    {m}月{d}日 · 今日提醒
-                  </small>
-                  {!r.generated && <h2>{r.today.title}</h2>}
+                  <small>今天先做这件事</small>
                   <p>{r.today.text}</p>
-                  {mine && data && <p>{personalTip(data)}</p>}
                 </div>
               </div>
-              <div className="advice">
-                <h2>
-                  {r.year} 年，属{r.sign}的你可以这样做
-                </h2>
-                {[r.work, r.money, r.love, r.rest].map((x, j) => {
-                  const Icon = [BriefcaseBusiness, Wallet, Heart, Leaf][j];
-                  return (
-                    <div key={j}>
-                      <h3>
-                        <Icon />
-                        {["工作", "金钱", "感情", "生活"][j]}
-                      </h3>
-                      <p>{x}</p>
-                    </div>
-                  );
-                })}
-              </div>
+              {plan && (
+                <div className="myPlan" role="status">
+                  <strong>
+                    {plan.done ? "已完成" : "我的今日行动"} · 属
+                    {signs[plan.sign]} · {labels[plan.topic]}
+                  </strong>
+                  <p>{plan.action}</p>
+                  <div className="row">
+                    {!plan.done && (
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          call("plan", {
+                            ...plan,
+                            date: day.date,
+                            mode: "done",
+                          })
+                        }
+                      >
+                        <Check />
+                        我做到了
+                      </button>
+                    )}
+                    <button onClick={() => show("人生记录")}>看近七天</button>
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        call("plan", { ...plan, date: day.date, mode: "clear" })
+                      }
+                    >
+                      取消选择
+                    </button>
+                  </div>
+                </div>
+              )}
+              <h2>{plan ? "今天的四个重点" : "今天，你想试哪一件？"}</h2>
+              <Outlook
+                areas={r.areas}
+                selected={plan?.sign === current ? plan.topic : undefined}
+                busy={!data || busy}
+                pick={
+                  plan
+                    ? undefined
+                    : (topic) =>
+                        call("plan", {
+                          date: day.date,
+                          sign: current,
+                          topic,
+                          action: r.areas[topic].action,
+                          mode: "choose",
+                        }).then((result) => {
+                          if (result)
+                            requestAnimationFrame(() =>
+                              document
+                                .querySelector(".myPlan")
+                                ?.scrollIntoView({ block: "center" }),
+                            );
+                        })
+                }
+              />
+              <details className="annual">
+                <summary>
+                  {r.year} 年 · 属{r.sign}的年度建议
+                </summary>
+                <h2>{r.annualTitle}</h2>
+                <p>{r.annualSummary}</p>
+                {[r.work, r.money, r.love, r.rest].map((x, i) => (
+                  <p key={i}>{x}</p>
+                ))}
+              </details>
               <div className="endActions">
                 {!data?.chart && !mine && (
                   <button

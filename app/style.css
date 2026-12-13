@@ -985,3 +985,133 @@ button:disabled {
     font-size: 21px;
   }
 }
+.signHero small {
+  display: block;
+  color: #b9c6dc;
+  font-size: 12px;
+  margin-top: 14px;
+}
+.analysis .dailyNote {
+  margin: 16px 0 28px;
+  align-items: center;
+  padding: 18px 22px;
+}
+.dailyNote svg {
+  flex-shrink: 0;
+}
+.advice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0 24px;
+}
+.advice > div {
+  --tone: #a7d0ff;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  border-radius: 18px;
+  border: 1px solid #9cb9e12b;
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--tone) 8%, #091427),
+    #0e192ce6
+  );
+}
+.advice .wealth {
+  --tone: #f2cb89;
+}
+.advice .love {
+  --tone: #ffb6bf;
+}
+.advice .health {
+  --tone: #8de2cc;
+}
+.advice > div h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  color: var(--tone);
+  font-size: 19px;
+}
+.advice > div p {
+  margin: 0;
+  line-height: 1.8;
+  font-size: 16px;
+}
+.advice .doNow {
+  margin-top: auto;
+  line-height: 1.7;
+  color: #eef2f9;
+  font-size: 15px;
+  border-top: 1px solid #ffffff19;
+  padding-top: 12px;
+}
+.doNow strong {
+  color: var(--tone);
+  font-size: 13px;
+  margin-right: 12px;
+}
+.advice button,
+.myPlan button {
+  font-size: 14px;
+  color: var(--tone);
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  padding: 8px 12px;
+  border: 1px solid #ffffff30;
+  border-radius: 22px;
+}
+.advice button:hover,
+.myPlan button:hover {
+  background: #ffffff13;
+}
+.advice button svg,
+.myPlan button svg {
+  width: 16px;
+  height: 16px;
+}
+.myPlan {
+  padding: 20px;
+  background: #17343788;
+  border: 1px solid #6ed8b955;
+  border-radius: 15px;
+  margin-bottom: 22px;
+  color: #9ce5d4;
+}
+.myPlan .row {
+  margin: 12px 0 0;
+}
+.annual summary,
+dialog summary {
+  cursor: pointer;
+  color: #e9cc98;
+  padding: 12px 0;
+}
+.annual p {
+  margin: 10px 0;
+}
+dialog .advice {
+  grid-template-columns: 1fr;
+}
+@media (max-width: 700px) {
+  .advice {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .advice > div {
+    padding: 18px;
+  }
+  .advice > div p {
+    font-size: 15px;
+  }
+  .analysis .dailyNote {
+    padding: 14px;
+  }
+  .signHero > div {
+    background: linear-gradient(0deg, #101e35 48%, transparent 80%);
+  }
+}

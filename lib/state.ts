@@ -7,6 +7,15 @@ export type State = {
   draws: Record<string, Draw>;
   lines: number[];
   readings: number[][];
+  plans?: Record<
+    string,
+    {
+      sign: number;
+      topic: import("./outlook").Topic;
+      action: string;
+      done: boolean;
+    }
+  >;
   journal: Record<string, string[]>;
   saved: Record<string, string>;
   messages: string[][];
@@ -21,8 +30,16 @@ export type View = {
   account: boolean;
   media: import("./editor").Catalog["media"];
   state: State;
-  days: (ReturnType<typeof calendar> & { edited: boolean; article?: string })[];
-  day: ReturnType<typeof calendar> & { edited?: boolean; article?: string };
+  days: (ReturnType<typeof calendar> & {
+    edited: boolean;
+    article?: string;
+    areas?: import("./outlook").Areas;
+  })[];
+  day: ReturnType<typeof calendar> & {
+    edited?: boolean;
+    article?: string;
+    areas?: import("./outlook").Areas;
+  };
   chart: ReturnType<typeof chart>;
   prices: number[];
   ai: boolean;

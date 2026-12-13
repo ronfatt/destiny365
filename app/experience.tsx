@@ -1,3 +1,4 @@
+import Outlook from "./outlook";
 import { reading, personalTip } from "../lib/reading";
 import Reminders from "./reminders";
 import { auth, Account } from "./auth";
@@ -468,11 +469,14 @@ export default function Experience(props: Props) {
           )}
         </div>
         <div className="panel">
-          <em>今天的小提醒</em>
+          <em>今日整体运势</em>
           <h2>{info.today.title}</h2>
-          {info.generated && <p>{info.summary}</p>}
+          <p>{info.summary}</p>
           <p>{info.today.text}</p>
-          <p>{personalTip(data)}</p>
+          <details>
+            <summary>事业、财运、感情、健康</summary>
+            <Outlook areas={info.areas} />
+          </details>
           <div className="row">
             {task("阅读")}
             {task("行动")}
@@ -529,6 +533,7 @@ export default function Experience(props: Props) {
           {info.today.text}
           {personalTip(data)}
         </p>
+        <Outlook areas={info.areas} />
         <h3>{year.year} 年的生活建议</h3>
         {[info.work, info.money, info.love, info.rest].map((x) => (
           <p key={x}>{x}</p>

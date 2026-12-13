@@ -22,6 +22,15 @@ assert.equal(
 );
 assert.equal(Object.keys((await a("task", "签到")).state.awards).length, 1);
 await a("task", "反思", 400);
+const plan = {
+  date: first.day.date,
+  sign: 2,
+  topic: "career",
+  mode: "choose",
+  action: "fake",
+};
+await a("plan", plan, 400);
+assert(!(await b("load")).state.plans);
 await a("draw", 1, 400);
 await a("buy", 0);
 const spread = (await a("draw", 1)).state.draws[first.day.date + "-1"];

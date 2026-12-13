@@ -7,6 +7,7 @@ import {
   signs,
   yearData,
 } from "./content";
+import { offlineAreas } from "./outlook";
 import type { View } from "./state";
 
 // The public reading uses only sign-level information. Never infer birth data.
@@ -138,16 +139,19 @@ const leads = [
 ];
 export type Day = View["day"] & { edited?: boolean };
 export function reading(i: number, d: Day) {
-  const [title, summary, work, money, love, rest] = stories[i];
+  const [annualTitle, annualSummary, work, money, love, rest] = stories[i];
   const focus = actions.indexOf(d.action);
   const today =
     d.edited || focus < 0
       ? { title: d.theme, text: d.action }
-      : { title: headlines[focus], text: leads[focus] };
+      : { title: headlines[focus], text: d.action };
   return {
     sign: signs[i],
-    title: d.article ? d.theme : title,
-    summary: d.article || summary,
+    title: today.title,
+    summary: d.article || (d.edited || focus < 0 ? "" : leads[focus]),
+    areas: d.areas || offlineAreas(d.date, i),
+    annualTitle,
+    annualSummary,
     generated: !!d.article,
     work,
     money,
