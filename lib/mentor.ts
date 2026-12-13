@@ -70,24 +70,16 @@ export function frame(
     /心事|先听|鼓励|委屈|难受|倾诉|七天计划/.test(thread)
   )
     return reply;
-  const focus = /利润|生意|成本|客户|店|创业/.test(thread)
-    ? "忙了一整天，真正留给自己的有多少？今年可以重新看看，哪一种生意值得你继续花力气。"
-    : /感情|爱情|喜欢|婚姻|家庭|朋友/.test(thread)
-      ? "在意对方的同时，也给自己的感受留一个位置。"
-      : /钱|财富|收入/.test(thread)
-        ? "试着从「还要赚多少」换到「哪些开销真的让我过得更踏实」。"
-        : /事业|工作|上司|读书/.test(thread)
-          ? "这一年，值得花点时间弄清楚，你想在哪件事上被人记住。"
-          : /健康|休息|睡/.test(thread)
-            ? "给休息留个固定的位置，别每次都等事情忙完。"
-            : "先把别人的期待放一放，看看什么是你自己真心想做的。";
+  const theme = yearData.themes[7].split("，")[0];
   const lead =
-    year +
-    " 年，羊的年度主题是「" +
-    yearData.themes[7].split("，")[0] +
-    "」。" +
-    focus +
-    "\n\n";
+    reply.text.includes(theme) || reply.text.includes("蜕变")
+      ? year + " 年 · " + yearData.title + "\n\n"
+      : year +
+        " 年 · " +
+        yearData.title +
+        "\n今年的主题是「" +
+        theme +
+        "」。我们就从你刚说的这件事看起。\n\n";
   if (reply.text.length + lead.length <= 480) reply.text = lead + reply.text;
   return reply;
 }

@@ -171,3 +171,13 @@ const follow = sage.frame(
 );
 assert(!follow.text.includes(String(content.yearData.year)));
 assert(!follow.action.includes("电话"));
+const bakery = sage.frame(
+  sage.validate({
+    text: "羊年讲重新定位。你希望同事看到哪一部分？",
+    options: [],
+    action: "记录你的工作成果",
+  }),
+  { q: "我在面包店上班", history: [] },
+);
+assert.equal(bakery.text.match(/重新定位/g)?.length, 1);
+assert(!bakery.text.includes("生意"));
