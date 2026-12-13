@@ -354,6 +354,25 @@ export function personalHeading(f: Fortune) {
   const direction = f.arc && p.scene ? p.scene : p.pace;
   return f.year + " 年的" + subject + "，我会提醒你，" + direction + "。";
 }
+export function personalFollowup(f: Fortune) {
+  const question: Record<string, string> = {
+    事业: "你最近更想在现在的位置往前走，还是在考虑换个方向？",
+    财运: "你想先看看守住积蓄，还是找新的收入机会？",
+    感情: "你现在更想认识一个合适的人，还是想把眼前的关系照顾好？",
+    身心: "一天里，你最想为自己留出哪段时间？",
+    人际: "哪段关系让你最想花一点心思？",
+    整体运程: "我们先从事业、感情，还是财运聊起？",
+  };
+  const opts: Record<string, string[]> = {
+    事业: ["我想在现在的工作上突破", "我想换个工作方向"],
+    财运: ["我想守住积蓄", "我想看开源机会"],
+    感情: ["我想认识合适的人", "我想改善相处"],
+    人际: ["家人之间的沟通", "朋友之间的分寸"],
+    身心: ["我想有时间休息", "我想早点睡"],
+    整体运程: ["我想了解事业", "我想看看感情", "我想问财运"],
+  };
+  return { question: question[f.topic], options: opts[f.topic] };
+}
 export function localReading(
   input: Dialogue,
   f: Fortune,
@@ -362,22 +381,7 @@ export function localReading(
   if (supportOnly(input.q)) return original;
   if (f.personalView) {
     const pv = f.personalView;
-    const question: Record<string, string> = {
-      事业: "你最近更想在现在的位置往前走，还是在考虑换个方向？",
-      财运: "你想先看看守住积蓄，还是找新的收入机会？",
-      感情: "你现在更想认识一个合适的人，还是想把眼前的关系照顾好？",
-      身心: "一天里，你最想为自己留出哪段时间？",
-      人际: "哪段关系让你最想花一点心思？",
-      整体运程: "我们先从事业、感情，还是财运聊起？",
-    };
-    const opts: Record<string, string[]> = {
-      事业: ["我想在现在的工作上突破", "我想换个工作方向"],
-      财运: ["我想守住积蓄", "我想看开源机会"],
-      感情: ["我想认识合适的人", "我想改善相处"],
-      人际: ["家人之间的沟通", "朋友之间的分寸"],
-      身心: ["我想有时间休息", "我想早点睡"],
-      整体运程: ["我想了解事业", "我想看看感情", "我想问财运"],
-    };
+    const { question, options } = personalFollowup(f);
     const heading = personalHeading(f);
     const context = savingsRoute(input, f);
     const detail = !f.arc
@@ -399,9 +403,9 @@ export function localReading(
           : "") +
         detail +
         "\n" +
-        question[f.topic],
+        question,
       action: advice,
-      options: opts[f.topic],
+      options,
     };
   }
   const route = savingsRoute(input, f);

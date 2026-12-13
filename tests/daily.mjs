@@ -152,6 +152,7 @@ assert.equal(retry.created, 0); // recycled copy rejected even when sections mov
 console.log("Concurrent quotas and recovery checks passed");
 
 import sage from "../lib/mentor.ts";
+assert.equal(sage.annualWording("今年留意合作。"), "这一年留意合作。");
 const narrow = sage.frame(
   sage.validate({
     text: "你看过最近一张订单吗？",
