@@ -50,6 +50,47 @@ export function validate(input: unknown) {
     ].slice(0, 4),
   };
 }
+// Preserve the editorial annual context even when the model only asks a follow-up.
+export function frame(
+  reply: ReturnType<typeof validate>,
+  { history, q }: z.infer<typeof request>,
+) {
+  const year = String(yearData.year);
+  const previous = history.some((t) => t.text.includes(year));
+  const thread = history
+    .map((t) => t.q)
+    .concat(q)
+    .join(" ");
+  if (/顾客.{0,8}(电话|号码)|手机号|客户名单/.test(reply.action)) {
+    reply.action = "先用一笔匿名订单核对实际到账金额，不需要收集顾客资料。";
+  }
+  if (
+    previous ||
+    reply.text.includes(year) ||
+    /心事|先听|鼓励|委屈|难受|倾诉|七天计划/.test(thread)
+  )
+    return reply;
+  const focus = /利润|生意|成本|客户|店|创业/.test(thread)
+    ? "忙了一整天，真正留给自己的有多少？今年可以重新看看，哪一种生意值得你继续花力气。"
+    : /感情|爱情|喜欢|婚姻|家庭|朋友/.test(thread)
+      ? "在意对方的同时，也给自己的感受留一个位置。"
+      : /钱|财富|收入/.test(thread)
+        ? "试着从「还要赚多少」换到「哪些开销真的让我过得更踏实」。"
+        : /事业|工作|上司|读书/.test(thread)
+          ? "这一年，值得花点时间弄清楚，你想在哪件事上被人记住。"
+          : /健康|休息|睡/.test(thread)
+            ? "给休息留个固定的位置，别每次都等事情忙完。"
+            : "先把别人的期待放一放，看看什么是你自己真心想做的。";
+  const lead =
+    year +
+    " 年，羊的年度主题是「" +
+    yearData.themes[7].split("，")[0] +
+    "」。" +
+    focus +
+    "\n\n";
+  if (reply.text.length + lead.length <= 480) reply.text = lead + reply.text;
+  return reply;
+}
 export async function mentor(
   { history, q }: z.infer<typeof request>,
   date: string,
@@ -87,7 +128,7 @@ export async function mentor(
     text: { format: zodTextFormat(schema, "goat_guidance") },
   });
   return {
-    reply: validate(response.output_parsed),
+    reply: frame(validate(response.output_parsed), { history, q }),
     tokens: response.usage?.total_tokens ?? 0,
   };
 }

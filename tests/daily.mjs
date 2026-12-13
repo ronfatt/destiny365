@@ -150,3 +150,24 @@ const retry = await daily.generateDaily(
 );
 assert.equal(retry.created, 0); // recycled copy rejected even when sections move
 console.log("Concurrent quotas and recovery checks passed");
+
+import sage from "../lib/mentor.ts";
+const narrow = sage.frame(
+  sage.validate({
+    text: "你看过最近一张订单吗？",
+    options: ["看过", "还没有"],
+    action: "核对到账金额",
+  }),
+  { q: "面店利润越来越薄", history: [] },
+);
+assert(narrow.text.includes(String(content.yearData.year)));
+const follow = sage.frame(
+  sage.validate({
+    text: "算一算平台抽成吧。",
+    options: [],
+    action: "找出顾客电话",
+  }),
+  { history: [{ text: narrow.text, q: "利润薄" }], q: "平台费" },
+);
+assert(!follow.text.includes(String(content.yearData.year)));
+assert(!follow.action.includes("电话"));
