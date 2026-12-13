@@ -60,20 +60,33 @@ export async function configure(actor: string, input: unknown, test = false) {
   if (!test) row.body.current = value;
   await write(key, row.body, row.revision);
 }
-export async function reserve(id: string, cfg: Provider) {
+export class LimitError extends Error {}
+// A daily batch has a unique server-issued attempt ID and its own generation
+// lease. The five-second per-user throttle is only for interactive messages.
+export async function reserve(id: string, cfg: Provider, batch = false) {
   const day = today(),
     month = day.slice(0, 7),
     key = "provider-limits-" + month;
-  const row = await read<Requests>(key),
-    r: Requests = row?.body || { daily: {}, monthly: {}, last: {} };
-  if (
-    (r.daily[day] || 0) >= cfg.daily ||
-    (r.monthly[month] || 0) >= cfg.monthly ||
-    Date.now() - (r.last[id] || 0) < 5000
-  )
-    throw Error();
-  r.daily[day] = (r.daily[day] || 0) + 1;
-  r.monthly[month] = (r.monthly[month] || 0) + 1;
-  r.last[id] = Date.now();
-  await write(key, r, row?.revision || 0);
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const row = await read<Requests>(key);
+    const r: Requests = row?.body || { daily: {}, monthly: {}, last: {} };
+    if ((r.daily[day] || 0) >= cfg.daily)
+      throw new LimitError("今日请求额度已用完");
+    if ((r.monthly[month] || 0) >= cfg.monthly)
+      throw new LimitError("本月请求额度已用完");
+    if (
+      batch ? r.last[id] !== undefined : Date.now() - (r.last[id] || 0) < 5000
+    )
+      throw new LimitError(batch ? "该批次已预留额度" : "请求过于频繁");
+    r.daily[day] = (r.daily[day] || 0) + 1;
+    r.monthly[month] = (r.monthly[month] || 0) + 1;
+    r.last[id] = Date.now();
+    try {
+      await write(key, r, row?.revision || 0);
+      return;
+    } catch {
+      if (attempt === 3) throw new Error("请求额度存储失败");
+      await new Promise((resolve) => setTimeout(resolve, 100 * 2 ** attempt));
+    }
+  }
 }

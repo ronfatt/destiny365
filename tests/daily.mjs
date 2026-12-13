@@ -98,3 +98,40 @@ assert(!editor.published(future, tomorrow, 1).article);
 console.log(
   "Daily generation: concurrent requests, 12 signs, no-key fallback, deduplication, quota records and editorial overrides passed",
 );
+
+import provider from "../lib/provider.ts";
+const cfg = (await provider.settings()).body.current;
+await Promise.all(
+  ["test-a", "test-b", "test-c"].map((id) => provider.reserve(id, cfg, true)),
+);
+await assert.rejects(provider.reserve("test-a", cfg, true), /已预留额度/);
+await assert.rejects(
+  provider.reserve("test-d", { ...cfg, daily: 1 }, true),
+  /今日请求额度已用完/,
+);
+const futureDate = Temporal.PlainDate.from(date).add({ days: 2 }).toString();
+const failed = await daily.generateDaily(futureDate, "test", async () => {
+  throw Error("fake upstream");
+});
+assert.equal(failed.created, 0);
+const retry = await daily.generateDaily(
+  futureDate,
+  "test",
+  async (_, input) => {
+    const { assignments } = JSON.parse(input);
+    return {
+      articles: assignments.map(({ sign }) => {
+        const x = article(sign);
+        return {
+          ...x,
+          title: x.work.slice(0, 10),
+          body: x.work + x.money + x.rest + x.summary,
+          tip: x.love,
+        };
+      }),
+      tokens: 30,
+    };
+  },
+);
+assert.equal(retry.created, 0); // recycled copy rejected even when sections move
+console.log("Concurrent quotas and recovery checks passed");

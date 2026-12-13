@@ -19,7 +19,10 @@ export default async function Page({
     config &&
     process.env.VERCEL_ENV === "production" &&
     process.env.OPENAI_API_KEY &&
-    !animals.some((_, i) => config.body.entries[date + "-" + i]?.ai)
+    animals.some((_, i) => {
+      const e = config.body.entries[date + "-" + i];
+      return !e || e.auto;
+    })
   ) {
     after(async () => {
       await bootstrapDaily(date);
