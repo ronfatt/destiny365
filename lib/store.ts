@@ -5,7 +5,19 @@ export const remote =
     ? createClient(
         process.env.SUPABASE_URL,
         process.env.SUPABASE_SERVICE_ROLE_KEY,
-        { auth: { persistSession: false, autoRefreshToken: false } },
+        {
+          auth: { persistSession: false, autoRefreshToken: false },
+          global: {
+            // Opt out of React GET memoization as well as Next's data cache. Generation
+            // reads the same catalog repeatedly after publishing each batch.
+            fetch: (url, init) =>
+              fetch(url, {
+                ...init,
+                cache: "no-store",
+                signal: init?.signal ?? new AbortController().signal,
+              }),
+          },
+        },
       )
     : null;
 async function sqlite() {

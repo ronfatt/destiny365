@@ -9,6 +9,22 @@ await db.exec(
   await readFile("supabase/migrations/000_session_store.sql", "utf8"),
 );
 await db.exec(await readFile("supabase/migrations/001_destiny.sql", "utf8"));
+await db.exec(
+  await readFile("supabase/migrations/003_provider_reservation.sql", "utf8"),
+);
+await db.exec("set role service_role");
+const request = async (key) =>
+  (
+    await db.query(
+      "select public.reserve_openai_request($1,2,3,true) as result",
+      [key],
+    )
+  ).rows[0].result;
+assert.equal(await request("batch1"), "ok");
+assert.equal(await request("batch1"), "duplicate");
+assert.equal(await request("batch2"), "ok");
+assert.equal(await request("batch3"), "daily");
+await db.exec("reset role");
 const { rows } = await db.query(
   "select count(*) from pg_tables where schemaname='destiny' and rowsecurity",
 );
@@ -22,6 +38,7 @@ for (const role of ["anon", "authenticated"]) {
     db.query("select * from public.app_sessions"),
     /permission denied/,
   );
+  await assert.rejects(request("batch4"), /permission denied/);
   await db.exec("reset role");
 }
 await db.close();

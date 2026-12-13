@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import { read, write } from "./store";
+import { remote, read, write } from "./store";
 import { z } from "zod";
 import { today } from "./engines";
 const config = z.object({
@@ -64,6 +64,23 @@ export class LimitError extends Error {}
 // A daily batch has a unique server-issued attempt ID and its own generation
 // lease. The five-second per-user throttle is only for interactive messages.
 export async function reserve(id: string, cfg: Provider, batch = false) {
+  if (remote) {
+    const { data, error } = await remote.rpc("reserve_openai_request", {
+      request_key: id,
+      daily_limit: cfg.daily,
+      monthly_limit: cfg.monthly,
+      batch,
+    });
+    if (error) throw Error("quota storage");
+    if (data === "ok") return;
+    const reasons: Record<string, string> = {
+      daily: "今日请求额度已用完",
+      monthly: "本月请求额度已用完",
+      duplicate: "该批次已预留额度",
+      throttle: "请求过于频繁",
+    };
+    throw new LimitError(reasons[data] || "配额检查失败");
+  }
   const day = today(),
     month = day.slice(0, 7),
     key = "provider-limits-" + month;
