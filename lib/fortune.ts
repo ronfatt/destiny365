@@ -350,10 +350,9 @@ export function readingText(f: Fortune) {
     "的" +
     f.topic +
     "\n" +
-    (f.sign === "猴" && !personal
-      ? "这一年，可以从你已经会的事里找新用法。"
-      : "") +
-    f.line;
+    (f.sign === "猴" && !personal && !f.arc && f.topic === "事业"
+      ? "这一年，机会值得从熟悉的工作里找。别人还在反复做的事，你能想到更省力的办法吗？"
+      : f.line);
   if (
     personal ||
     f.factors[2].name === "上次完整起卦" ||
