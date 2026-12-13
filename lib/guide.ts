@@ -102,6 +102,7 @@ export const roles: Record<string, string[]> = {
   先听我说说: ["好，我先听，先不急着找办法。你想从哪里说起？"],
 };
 export type Turn = {
+  ticket?: string;
   q: string;
   text: string;
   options: string[];

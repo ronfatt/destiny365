@@ -1,3 +1,4 @@
+import { permit, voiceService } from "../../lib/voice";
 import { request, mentor, protect } from "../../lib/mentor";
 import { demo } from "../../lib/guide";
 import { reading } from "../../lib/reading";
@@ -91,6 +92,7 @@ export async function POST(req: Request) {
     const cfg = (await settings()).body.current,
       enabled = configured(cfg);
     const out: View = {
+      voiceService: voiceService(enabled),
       pushEnabled,
       account: !!auth,
       media: Object.fromEntries(
@@ -204,7 +206,7 @@ export async function POST(req: Request) {
         reply: { text: string; action: string; options: string[] },
       ) =>
         Response.json(
-          { ...out, turn: { q, ...reply, source } },
+          { ...out, turn: { q, ...reply, source, ticket: permit(reply.text) } },
           { headers: { "Cache-Control": "private, no-store" } },
         );
       if (safety)

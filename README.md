@@ -78,3 +78,12 @@ npm start
 进入 /?sign=goat。选择主题或直接打字。初始问题由 lib/guide.ts 引导，开放式回答由 /api 的 mentor 操作交给 lib/mentor.ts，复用服务端 OpenAI 设置、限额与安全检查。免费会话每天 10 次、测试会员 30 次，另受站点共享额度限制。无密钥、未授权、限额或服务异常时有明确的本地体验提示。本地分支只能回应预设主题。
 
 羊大师只发送本次问题、最近八轮对话和公开年度解读给 OpenAI，使用 store:false。服务端保存使用量，不将对话写入个人档案。保存键只在当前浏览器保存一份明文副本，会覆盖之前记录。共用设备请勿保存，可从对话记录里删除。朗读使用浏览器语音合成，声音和可用性取决于设备。角色是原创插画和 CSS 动效。含脚本的测试请使用无密钥、隔离的本地数据库。启动生产构建后运行 npm run integration 和 node tests/master.mjs。
+
+## 羊大师语音
+
+正式站在用户点「听他说」之后才请求合成。服务端只发送羊大师的回复，不附带聊天历史。回复有可能提到用户刚分享的细节。合成语音属于 AI 声音。关闭语音或取消 AI 授权会停止播放。Web Audio 用解码后的音量和频谱驱动下颌及嘴型，浏览器朗读只提供近似同步。
+
+- 在 Vercel 的项目环境变量里同时配置 ELEVENLABS_API_KEY 和 ELEVENLABS_VOICE_ID，再部署。选择有使用授权、普通话自然的成熟男声。默认使用 eleven_multilingual_v2。密钥须有文字转语音权限。只配置密钥不会启用 ElevenLabs。
+- 未配置 ElevenLabs 时，启用的 OpenAI 服务使用 OPENAI_TTS_MODEL 与 OPENAI_TTS_VOICE，默认 gpt-4o-mini-tts 和 cedar。[OpenAI 语音文档](https://developers.openai.com/api/docs/guides/text-to-speech/) 目前标示该模型预定于 2027 年 1 月 6 日停止服务，请提前配置 ElevenLabs 或迁移接口。云端失败时只尝试设备语音。
+- 服务器只允许内置台词和 24 小时内签发的 AI 回复合成。跨日保存的旧回复可能仅能用设备朗读。VOICE_SIGNING_SECRET 可选，未设置时使用服务端提供商密钥签名。非共享的对话语音只在当前页面暂存。每天每个浏览会话最多 24 次未缓存请求，站点默认每天最多 20000 个合成字符，可配置 VOICE_DAILY_CHARACTERS。供应商按实际用量收费，与用户会员功能分开。
+- 测试运行 node --import tsx tests/speech.mjs 验证请求格式，node tests/voice.mjs 使用本地合成音频检查浏览器里的停顿、重播、静音和表情。

@@ -28,24 +28,9 @@
     rotate 1.2s,
     filter 1s;
 }
-.lid {
+.sageFace {
   position: absolute;
-  top: 28.1%;
-  height: 2.9%;
-  width: 6%;
-  background: linear-gradient(#744429, #ab7b55 60%, #875031 88%, #291308);
-  border-radius: 55% 64% 42% 50%;
-  transform-origin: top;
-  animation: blink 6.3s infinite;
-  filter: blur(0.6px);
-}
-.leftEye {
-  left: 38.7%;
-  rotate: 4deg;
-}
-.rightEye {
-  left: 57.5%;
-  rotate: -5deg;
+  pointer-events: none;
 }
 .gem,
 .ember {
@@ -112,20 +97,6 @@
     transform: translateY(-0.6%) scale(1.013);
   }
 }
-@keyframes blink {
-  0%,
-  38%,
-  42%,
-  95%,
-  99%,
-  100% {
-    transform: scaleY(0);
-  }
-  40%,
-  97% {
-    transform: scaleY(1);
-  }
-}
 @keyframes light {
   from {
     opacity: 0.22;
@@ -175,7 +146,7 @@
   font-size: 14px;
   pointer-events: auto;
 }
-.sanNav button:last-child,
+
 .counsel header button {
   width: 41px;
   padding: 0;
@@ -403,7 +374,7 @@
     font-size: 13px;
     padding: 0 12px;
   }
-  .sanNav button:last-child,
+
   .counsel header button {
     width: 35px;
   }
@@ -465,8 +436,7 @@
     animation: none !important;
     transition: none !important;
   }
-  .ember,
-  .lid {
+  .ember {
     display: none;
   }
 }
@@ -491,5 +461,34 @@
     display: block;
     margin: 0;
     overflow: visible;
+  }
+}
+
+.voiceLabel button {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: #efd19b;
+  gap: 6px;
+  padding: 7px 0 2px;
+  min-height: 32px;
+}
+.voiceLabel button svg {
+  width: 16px;
+}
+.voiceLabel + .masterWords {
+  margin-top: 11px;
+}
+.sanNav .voiceToggle[aria-pressed="true"] {
+  background: #413827e0;
+  border-color: #e9c689aa;
+}
+@media (max-width: 420px) {
+  .sanNav button {
+    padding: 0 9px;
+    gap: 4px;
+  }
+  .sanNav {
+    gap: 5px;
+    padding: 11px 9px;
   }
 }

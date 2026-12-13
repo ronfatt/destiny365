@@ -1,4 +1,7 @@
 "use client";
+import SageFace from "./sage-face";
+import { useVoice } from "./use-voice";
+import { feeling, farewells, corrected } from "../lib/performance";
 import { useState, useRef, useEffect } from "react";
 import {
   ArrowUp,
@@ -66,8 +69,6 @@ export default function Master({
   const [turns, set] = useState<Turn[]>([]),
     [input, I] = useState(""),
     [pending, P] = useState(""),
-    [voice, V] = useState(false),
-    [speaking, S] = useState(false),
     [note, N] = useState(""),
     [ai, A] = useState(true),
     [saved, M] = useState<Memory>(),
@@ -88,21 +89,17 @@ export default function Master({
     .findLast((t) => t.action)?.action;
   const nextRequest = useRef(0);
   const intro = !turns.length && !pending && !ended;
-  const say = (text: string) => {
-    if (!("speechSynthesis" in window)) {
-      N("当前浏览器暂不支持朗读");
-      return;
-    }
-    speechSynthesis.cancel();
-    const msg = new SpeechSynthesisUtterance(text);
-    msg.lang = "zh-CN";
-    msg.rate = 0.94;
-    msg.pitch = 0.85;
-    msg.onstart = () => S(true);
-    msg.onend = () => S(false);
-    msg.onerror = () => S(false);
-    speechSynthesis.speak(msg);
-  };
+  const closing = farewells[goal ? 1 : 0];
+  const line = ended ? closing : last.text;
+  const mood = pending ? "thoughtful" : feeling(line, ended ? "" : last.q);
+  const service = ai ? data?.voiceService || "device" : "device";
+  const voice = useVoice(
+    pending || transcript ? "" : line,
+    mood,
+    service,
+    ended ? undefined : last.ticket,
+  );
+  const speaking = voice.stage === "playing";
   useEffect(() => {
     try {
       const raw = localStorage.getItem(key);
@@ -111,7 +108,6 @@ export default function Master({
         if (m.turns?.length) M(m);
       }
     } catch {}
-    return () => window.speechSynthesis?.cancel();
   }, []);
   useEffect(() => {
     if (
@@ -123,20 +119,19 @@ export default function Master({
   }, [last, ended, transcript, pending]);
   function append(t: Turn) {
     set((x) => [...x, t]);
-    if (voice) say(t.text);
   }
   async function send(raw: string) {
     const q = raw.trim();
     if (!q || lock.current || busy || !data) return;
     I("");
     N("");
-    window.speechSynthesis?.cancel();
+
     if (q === correction) {
       G("");
       D(false);
       append({
         q,
-        text: "好，谢谢你提醒我。刚才那句先放下。哪一点跟你的实际情况不一样？我想听你自己说。",
+        text: corrected,
         action: "",
         options: [],
         source: "",
@@ -191,7 +186,6 @@ export default function Master({
     }
   }
   function reset() {
-    window.speechSynthesis?.cancel();
     set([]);
     I("");
     N("");
@@ -219,9 +213,6 @@ export default function Master({
         options: ["试了，有点收获", "有点卡住了", "还没开始"],
       });
   }
-  const closing = goal
-    ? "谢谢你愿意和我聊这些。我们把这一小步留在这里。等你想说说后来的事，我很愿意听。"
-    : "谢谢你愿意把这段时间留给自己。今天聊到这里就好。还有没想明白的事，也可以留给明天。";
   const status = pending
     ? "静心推演中"
     : speaking
@@ -242,8 +233,7 @@ export default function Master({
     >
       <div className="skyArt" aria-hidden="true">
         <div className="sage">
-          <i className="lid leftEye" />
-          <i className="lid rightEye" />
+          <SageFace mood={mood} sample={voice.sample} />
           <i className="gem" />
           <div className="wheel" />
         </div>
@@ -269,7 +259,7 @@ export default function Master({
         </span>
         <button
           onClick={() => {
-            window.speechSynthesis?.cancel();
+            voice.enable(false);
             daily();
           }}
         >
@@ -277,16 +267,15 @@ export default function Master({
           今日运势
         </button>
         <button
-          aria-pressed={voice}
+          className="voiceToggle"
+          disabled={!data}
+          aria-pressed={voice.on}
           aria-label="语音朗读"
-          title="语音朗读"
-          onClick={() => {
-            if (!voice) say(ended ? closing : last.text);
-            else window.speechSynthesis?.cancel();
-            V(!voice);
-          }}
+          title={voice.on ? "关闭语音" : "开启语音 · " + service}
+          onClick={() => voice.enable(!voice.on)}
         >
-          {voice ? <Volume2 /> : <VolumeX />}
+          {voice.on ? <Volume2 /> : <VolumeX />}
+          {voice.on ? "静音" : "听他说"}
         </button>
       </div>
       <div className="sanBody">
@@ -304,11 +293,38 @@ export default function Master({
               title="对话记录"
               aria-label="对话记录"
               disabled={!!pending}
-              onClick={() => T(!transcript)}
+              onClick={() => {
+                voice.enable(false);
+                T(!transcript);
+              }}
             >
               {transcript ? <X /> : <History />}
             </button>
           </header>
+          {!transcript && !pending && (
+            <div className="voiceLabel">
+              {voice.on ? (
+                <button
+                  disabled={voice.stage === "loading"}
+                  onClick={voice.replay}
+                >
+                  <AudioLines />
+                  {voice.label}
+                  {voice.stage === "ready"
+                    ? " · 再听一遍"
+                    : speaking
+                      ? " · 重播"
+                      : ""}
+                </button>
+              ) : (
+                <button disabled={!data} onClick={() => voice.enable(true)}>
+                  <Volume2 />
+                  {service === "device" ? "设备朗读" : service + " 合成语音"} ·
+                  点击试听
+                </button>
+              )}
+            </div>
+          )}
           {transcript ? (
             <div className="log">
               <h2>{year} 年 · 与羊大师的对话</h2>
@@ -487,7 +503,6 @@ export default function Master({
                           <button
                             onClick={() => {
                               F(true);
-                              if (voice) say(closing);
                             }}
                           >
                             {finish}
@@ -500,7 +515,10 @@ export default function Master({
                             <input
                               type="checkbox"
                               checked={ai}
-                              onChange={(e) => A(e.target.checked)}
+                              onChange={(e) => {
+                                voice.enable(false);
+                                A(e.target.checked);
+                              }}
                             />
                             允许 OpenAI 参考本次对话（最近 8 轮）
                           </label>

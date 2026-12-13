@@ -26,6 +26,7 @@ export type State = {
   disabled: boolean;
 };
 export type View = {
+  voiceService: import("./performance").VoiceService;
   turn?: import("./guide").Turn;
   pushEnabled: boolean;
   account: boolean;
