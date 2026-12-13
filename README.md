@@ -44,7 +44,7 @@ npm start
 | OpenAI | 填入 OPENAI_API_KEY，按账号权限设置支持 Responses 结构化输出的 OPENAI_MODEL。只允许官方地址。超级管理员可核对模型访问权限、设置调用次数和输出长度或停用。连接测试只检查模型元数据。轮换密钥需更新部署环境后重启。AI 可能犯错，正式发布前需扩充安全评测和人工审核。 |
 | 定时任务 | 配置强随机 CRON_SECRET。GET /api/cron 校验 Bearer 凭证。vercel.json 每小时触发，托管计划需支持对应频率。幂等补齐含当天的 7 天草稿、发布到期审核稿、检查推送。运营日界为 Asia/Kuala_Lumpur。 |
 | 通知 | 使用 web-push 生成 VAPID 密钥对，设置 NEXT_PUBLIC_VAPID_KEY、VAPID_PRIVATE_KEY 和 VAPID_SUBJECT（运维邮箱的 mailto 地址）。依赖 HTTPS、浏览器授权和定时任务。当前每个身份一种提醒，每日最多一次，按订阅时的时区执行。 |
-| 部署 | Git 仓库根目录即 Next.js 项目根目录。Vercel Preview 与 Production 分开配置上述变量、数据库及 SITE_URL，选择 Node 24。未绑定远程仓库、购买服务、创建公网生产站或开启真实付款。 |
+| 部署 | Git 仓库根目录即 Next.js 项目根目录。Vercel Preview 与 Production 分开配置上述变量、数据库及 SITE_URL，选择 Node 24。项目仓库为 [ronfatt/destiny365](https://github.com/ronfatt/destiny365)。未购买服务、创建公网生产站或开启真实付款。 |
 
 ## 规则及来源
 
