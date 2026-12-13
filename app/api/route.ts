@@ -94,20 +94,26 @@ export async function POST(req: Request) {
       ),
       state: s,
       day,
+      days: Array.from({ length: 12 }, (_, i) => published(db, date, i)),
       chart: c,
       prices,
       ai: enabled,
       admin: false,
     };
     if (op === "calendar") {
+      const sign =
+        typeof v === "string"
+          ? p.sign
+          : z.number().int().min(0).max(11).parse(v.sign);
+      out.calendarSign = sign;
       const start = Temporal.PlainDate.from(
         z
           .string()
-          .regex(/^20\d\d-\d\d-01$/)
-          .parse(v),
+          .regex(/^(?:19\d\d|20\d\d|2100)-\d\d-01$/)
+          .parse(typeof v === "string" ? v : v.start),
       );
       out.calendar = Array.from({ length: start.daysInMonth }, (_, i) =>
-        published(db, start.add({ days: i }).toString(), p.sign),
+        published(db, start.add({ days: i }).toString(), sign),
       );
     }
     function award(task: keyof typeof xp) {
@@ -201,15 +207,14 @@ export async function POST(req: Request) {
             reply = r.answer;
             s.tokens += r.tokens;
           } catch {
-            reply = "AI 暂不可用，仅显示已知资料。";
+            reply = "AI 暂不可用，请稍后再试。";
           }
       }
       s.messages.push([
         q,
         reply +
-          "\n依据 · " +
-          Object.values(facts).filter(Boolean).join(" / ") +
-          "\n象征解读仅供反思。",
+          (v.consent === true ? "\n参考了你授权的资料。" : "") +
+          "\n建议仅供参考。",
       ]);
       s.messages = s.messages.slice(-50);
     }

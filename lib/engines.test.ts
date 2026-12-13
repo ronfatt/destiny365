@@ -72,3 +72,40 @@ test("tarot, coins and relationships", () => {
   assert.match(relation(1, 7), /相冲/);
   assert.match(relation(6, 7), /六合/);
 });
+import { reading } from "./reading";
+test("readings keep each sign distinct, stable and jargon free", () => {
+  const readings = Array.from({ length: 12 }, (_, i) =>
+    reading(i, calendar(now, i)),
+  );
+  for (const key of [
+    "summary",
+    "title",
+    "work",
+    "money",
+    "love",
+    "rest",
+  ] as const) {
+    assert.equal(new Set(readings.map((x) => x[key])).size, 12);
+  }
+  readings.forEach((x, i) => {
+    assert.deepEqual(x, reading(i, calendar(now, i)));
+    assert.doesNotMatch(
+      JSON.stringify(x),
+      /五维|五大命理|八字|紫微|塔罗|流年|干支/,
+    );
+    assert.notEqual(
+      x.today.title,
+      reading(i, calendar("2026-12-14", i)).today.title,
+    );
+  });
+  const edited = {
+    ...calendar(now, 1),
+    edited: true,
+    theme: "试试看",
+    action: "喝杯茶",
+  };
+  assert.deepEqual(reading(1, edited).today, {
+    title: "试试看",
+    text: "喝杯茶",
+  });
+});

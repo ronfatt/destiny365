@@ -1,34 +1,28 @@
-import { dailyPrompts, guaAdvice } from "../lib/content";
+import { reading, personalTip } from "../lib/reading";
 import Reminders from "./reminders";
 import { auth, Account } from "./auth";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion } from "motion/react";
 import { ArrowRight, Check, Star } from "lucide-react";
 import {
   signs,
   names,
-  en,
   gifts,
-  actions,
   yearData as year,
-  relation,
   areas,
-  advice,
   limits,
   xp,
-  hex,
-  cards,
-  themes,
 } from "../lib/content";
 import type { View } from "../lib/state";
-import { systems, tools, icons, type Call } from "./home";
+import { type Call } from "./home";
 import Activities from "./activities";
 type Props = {
+  calendarSign: number;
   panel: string;
   show: (x: string) => void;
   data: View;
   call: Call;
-  chosen: number;
+
   guardian: (i: number) => void;
   total: number;
   lv: number;
@@ -36,14 +30,11 @@ type Props = {
   level: string;
 };
 export default function Experience(props: Props) {
-  const { panel, show, data, call, chosen, guardian, total, lv, sign, level } =
-    props;
+  const { panel, show, data, call, guardian, total, lv, sign, level } = props;
   const { state: s, day: d, chart: c } = data,
     p = s.profile;
   const [f, F] = useState(p),
-    [step, next] = useState(0),
-    [month, monthTo] = useState(0),
-    [pal, P] = useState(0);
+    [step, next] = useState(0);
   const update = (v: Partial<typeof f>) => F({ ...f, ...v });
   const select = (
     list: string[],
@@ -86,7 +77,7 @@ export default function Experience(props: Props) {
       <ArrowRight />
     </button>
   );
-  const back = <div className="row">{go("我的旅程", "返回我的旅程")}</div>;
+  const back = <div className="row">{go("", "完成")}</div>;
   const feature = (i: number) => (
     <motion.img
       className="feature"
@@ -117,53 +108,63 @@ export default function Experience(props: Props) {
       </button>
     );
   };
-  const annual = (i: number) => (
-    <>
-      <h3>
-        {year.year} {year.title} · {year.themes[i]}
-      </h3>
-      <p>
-        年度编辑主题，仅按生肖归类。以「{gifts[i]}」为起点，试着{actions[i]}。
-      </p>
-      <details>
-        <summary>地支关系与年度依据</summary>
-        <p>
-          {relation(i, 7)}
-          {i === 7 ? " · 值太岁" : ""}。采用传统地支分组，两支不自动成局。
-          <br />
-          {year.description}
-          <br />
-          {year.stars}
-          <br />
-          {year.symbol}
-        </p>
-      </details>
-      <details>
-        <summary>五大领域与行动策略</summary>
-        {areas.map((x, j) => (
-          <p key={x}>
-            {x} · {advice[j]}。练习{gifts[i]}时，如何兼顾
-            {gifts[(i + j + 1) % 12]}？
-          </p>
-        ))}
-      </details>
-      <details>
-        <summary>季度与月度主题</summary>
-        <select value={month} onChange={(e) => monthTo(+e.target.value)}>
-          {year.months.map((x, j) => (
-            <option key={j} value={j}>
-              {j + 1} 月 · {x}
-            </option>
-          ))}
-        </select>
-        <p>
-          第 {Math.floor(month / 3) + 1} 季度 ·{" "}
-          {["扎根", "协作", "沉淀", "转型"][Math.floor(month / 3)]}。围绕「
-          {year.months[month]}」，{actions[(i + month) % 12]}。
-        </p>
-      </details>
-    </>
-  );
+  const [birth, setBirth] = useState("");
+  const [lookupError, lookupFail] = useState(false);
+  if (panel === "查生肖")
+    return (
+      <>
+        <h2>查查你的生肖</h2>
+        <p>输入公历生日，我们会按春节的日期判断生肖。这次查询不会保存生日。</p>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            try {
+              const res = await fetch("/api/sign", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ birth }),
+              });
+              if (!res.ok) throw Error();
+              guardian((await res.json()).sign);
+            } catch {
+              lookupFail(true);
+            }
+          }}
+        >
+          <label>
+            出生日期
+            <input
+              type="date"
+              required
+              min="1901-01-01"
+              max={d.date}
+              value={birth}
+              onChange={(e) => setBirth(e.target.value)}
+            />
+          </label>
+          <button className="primary">查看我的生肖分析</button>
+          {lookupError && <p role="alert">暂时查不到，请检查日期后重试。</p>}
+        </form>
+      </>
+    );
+  const info = reading(sign, d);
+  const labels: Record<string, string> = {
+    命理日历: "运势日历",
+    人生记录: "心情日记",
+    命运博物馆: "我的收藏",
+    关系探索: "相处建议",
+    塔罗: "抽张牌",
+    易经: "摇铜钱",
+    "天机 AI": "聊一聊",
+  };
+  const tools = [
+    "塔罗",
+    "易经",
+    "关系探索",
+    "天机 AI",
+    "天命十二章",
+    "Premium",
+  ];
   if (panel === "登录")
     return (
       <>
@@ -189,40 +190,6 @@ export default function Experience(props: Props) {
         {roster}
       </>
     );
-  if (panel === "生肖守护者")
-    return (
-      <>
-        {feature(chosen)}
-        <h2>
-          {signs[chosen]} · {names[chosen]}
-        </h2>
-        <em>
-          THE {en[chosen].toUpperCase()}　/　{gifts[chosen]}
-        </em>
-        {annual(chosen)}
-        <div className="row">
-          {save("守护者 · " + names[chosen])}
-          {go("选择生肖", "其他生肖")}
-        </div>
-        <button
-          className="primary"
-          onClick={async () => {
-            if (c || (chosen === sign && s.joined)) {
-              show("我的旅程");
-              return;
-            }
-            if (await call("profile", { ...p, sign: chosen })) show("我的旅程");
-          }}
-        >
-          {c ? "返回个人旅程" : "以" + signs[chosen] + "的身份查看今日指引"}
-        </button>
-        {c && (
-          <p>
-            已按出生日期确定个人生肖。可在编辑档案中清空生日，切换为游客生肖。
-          </p>
-        )}
-      </>
-    );
   if (panel === "开启旅程") {
     const titles = [
       "如何称呼你？",
@@ -230,7 +197,7 @@ export default function Experience(props: Props) {
       "你的出生日期",
       "出生时刻",
       "出生地与时区",
-      "传统排盘参数",
+      "性别（可跳过）",
       "你最关注什么？",
       "确认基础档案",
     ];
@@ -309,21 +276,19 @@ export default function Experience(props: Props) {
                 ))}
               </select>
               {f.approximate && (
-                <p>
-                  按时辰区间排盘，不推算精确起运时刻。若区间跨越节气边界，将隐藏不确定的柱位。
-                </p>
+                <p>只知道大概时间也可以，我们会略过无法确认的部分。</p>
               )}
               <button onClick={() => update({ time: "", approximate: false })}>
                 不知道出生时间
               </button>
-              <p>未知时不生成时柱或完整紫微盘。</p>
+              <p>不知道也没关系，生肖分析照常可用。</p>
               <label>
                 <input
                   type="checkbox"
                   checked={f.late}
                   onChange={(e) => update({ late: e.target.checked })}
                 />
-                八字采用 23 点换日（默认 0 点）
+                从晚上 11 点开始算新的一天（默认午夜）
               </label>
             </div>,
             <div key="zone">
@@ -354,7 +319,7 @@ export default function Experience(props: Props) {
               {select(["男", "女", "跳过"], f.sex || "跳过", (x) =>
                 update({ sex: x === "男" || x === "女" ? x : "" }),
               )}
-              <p>仅用于传统大运顺逆及紫微排盘，跳过不影响每日体验。</p>
+              <p>仅用于补充个人解读。跳过也能查看每日提醒。</p>
             </div>,
             select([...areas, "家庭", "个人成长"], f.topic, (topic) =>
               update({ topic }),
@@ -432,7 +397,43 @@ export default function Experience(props: Props) {
         : n,
     0,
   );
-  const tarot = s.draws[d.date + "-0"]?.[0];
+  if (panel === "我的旅程" && !s.joined)
+    return (
+      <>
+        <h2>我的主页</h2>
+        <p>选好生肖后，点一下「设为我的生肖」，下次就能从这里直接看。</p>
+        <div className="row">
+          {go("选择生肖", "选择生肖")}
+          {go("查生肖")}
+          {go("开启旅程", "填写个人资料")}
+        </div>
+        <div className="row">
+          {go("人生记录", "心情日记")}
+          {go("命运博物馆", "我的收藏")}
+          {auth && !data.account && go("登录")}
+        </div>
+        {data.account && (
+          <button
+            onClick={async () => {
+              await auth?.signOut();
+              location.reload();
+            }}
+          >
+            退出账户
+          </button>
+        )}
+        <details>
+          <summary>更多体验</summary>
+          <div className="row">
+            {tools.map((k) => (
+              <button key={k} onClick={() => show(k)}>
+                {labels[k] || k}
+              </button>
+            ))}
+          </div>
+        </details>
+      </>
+    );
   if (panel === "我的旅程")
     return (
       <>
@@ -467,71 +468,18 @@ export default function Experience(props: Props) {
           )}
         </div>
         <div className="panel">
-          <em>今日天命主题　/　生肖编辑指引</em>
-          <h2>{d.theme}</h2>
-          <p>
-            {d.action}。{dailyPrompts[(Number(d.date.slice(-2)) + sign) % 12]}
-          </p>
+          <em>今天的小提醒</em>
+          <h2>{info.today.title}</h2>
+          <p>{info.today.text}</p>
+          <p>{personalTip(data)}</p>
           <div className="row">
             {task("阅读")}
             {task("行动")}
-            {go("人生记录", "记录心情")}
+            {go("人生记录", "写日记")}
           </div>
         </div>
-        <details>
-          <summary>今日主题依据</summary>
-          <p>
-            {d.month}月 · {d.gz}日 · {d.jie} · {d.rel}
-            。生肖、月支及日支索引共同对应十二项日常练习。编辑发布内容优先，个人数字和牌面独立展示。
-          </p>
-        </details>
-        <h3>今日五维提示</h3>
-        {systems.map((x, i) => (
-          <details key={x}>
-            <summary>
-              {x}　·　
-              {
-                [
-                  c?.pillars[2] || "日柱待确认",
-                  c?.zi ? "命宫在" + c.zi.soul : "资料不足",
-                  hex[d.hex] + "卦",
-                  c?.numbers.个人日.value || "待补生日",
-                  tarot ? cards[tarot.id].name : "尚未抽牌",
-                ][i]
-              }
-              　·　为什么？
-            </summary>
-            <p>
-              {
-                [
-                  "按出生日期与当地换日规则计算，五行数量不代表喜用神。",
-                  "按出生日期、时间与传统性别参数，采用 iztro 默认流派。",
-                  "以日期序号与生肖索引循环选择每日象征卦，区别于投币起卦。" +
-                    guaAdvice[d.hex] +
-                    "。",
-                  c?.numbers.个人日.formula || "需要公历生日。",
-                  "服务端安全随机抽取，每天首次结果锁定。",
-                ][i]
-              }{" "}
-              未使用 AI 推算。
-            </p>
-            {go(x, "查看" + x)}
-          </details>
-        ))}
-        <h3>今日五大领域</h3>
-        {areas.map((x, i) => (
-          <details key={x}>
-            <summary>
-              {x} · {gifts[(sign + i + Number(d.date.slice(-2))) % 12]}
-            </summary>
-            <p>
-              {advice[i]}。这对「{d.theme}」有什么帮助？
-            </p>
-          </details>
-        ))}
         <div className="row">
-          {go("塔罗", "今日塔罗")}
-          {go("天机 AI")}
+          {go("个人报告", "我的解读")}
           {go("分享卡")}
         </div>
         <details>
@@ -554,130 +502,48 @@ export default function Experience(props: Props) {
             ))}
           <small>等级仅代表参与度。中断签到不会扣减奖励。</small>
         </details>
-        <h3>探索更多</h3>
-        <div className="gridbox">
-          {[...systems, ...tools].map((x, i) => {
-            const Icon = icons[i];
-            return (
-              <button key={x} onClick={() => show(x)}>
-                <Icon />
-                {x}
+        <details>
+          <summary>更多体验</summary>
+          <div className="row">
+            {tools.map((k) => (
+              <button key={k} onClick={() => show(k)}>
+                {labels[k] || k}
               </button>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        </details>
       </>
     );
-  if (["八字", "紫微斗数", "数字命理", "个人报告"].includes(panel)) {
-    const all = panel === "个人报告";
+  if (panel === "个人报告")
     return (
       <>
-        <h2>{panel}</h2>
-        <em>
-          LEVEL {c?.zi ? 3 : c ? 2 : 1}　·　{d.date}　/　v1.0
-        </em>
-        {all && annual(sign)}
-        {c ? (
-          <>
-            <p>
-              公历 {c.date}　
-              {p.approximate
-                ? "时辰范围（代表时刻）" + p.time
-                : p.time || "时辰未知"}
-              　{p.tz} UTC{c.offset}
-              <br />
-              生肖按农历新年 · {signs[sign]}
-            </p>
-            {(all || panel === "八字") && (
-              <>
-                <h3>四柱八字</h3>
-                <p>
-                  立春换年 · 当地 {p.late ? "23" : "0"} 点换日 ·
-                  lunar-typescript 1.8.8
-                </p>
-                {c.pillars.map((x, i) => (
-                  <p key={i}>
-                    {"年月日时"[i]}柱　<b>{x || "无法确定"}</b>　{c.details[i]}
-                  </p>
-                ))}
-                <small>依次为五行、藏干、纳音、十神。未判断喜用神。</small>
-                <p>
-                  流年 {d.year} · 流月 {d.month} · 流日 {d.gz}
-                </p>
-                {c.yun.length > 0 && <p>大运 · {c.yun.join(" / ")}</p>}
-                {!c.yun.length && (
-                  <p>
-                    大运仅支持已提供准确时刻与传统性别参数、出生时 UTC+8
-                    的档案。
-                  </p>
-                )}
-              </>
-            )}
-            {(all || panel === "紫微斗数") && (
-              <>
-                <h3>紫微斗数 · iztro 默认派</h3>
-                {c.zi ? (
-                  <>
-                    <p>
-                      命宫 {c.zi.soul} · 身宫 {c.zi.body}
-                    </p>
-                    <div className="gridbox">
-                      {c.zi.palaces.map((q, i) => (
-                        <button
-                          key={i}
-                          className={i === pal ? "selected" : ""}
-                          onClick={() => P(i)}
-                        >
-                          {q.name} · {q.branch}
-                          <small>{q.stars || "无主辅星"}</small>
-                        </button>
-                      ))}
-                    </div>
-                    <p>
-                      {c.zi.palaces[pal].name} · 大限 {c.zi.palaces[pal].range}{" "}
-                      岁<br />
-                      三方四正 ·{" "}
-                      {[0, 4, 6, 8]
-                        .map((n) => c.zi!.palaces[(pal + n) % 12].name)
-                        .join(" / ")}
-                    </p>
-                    {c.zi.flow.map((x) => (
-                      <p key={x}>{x}</p>
-                    ))}
-                  </>
-                ) : (
-                  <p>需补充出生时刻及传统性别参数。</p>
-                )}
-              </>
-            )}
-            {(all || panel === "数字命理") && (
-              <>
-                <h3>个人数字</h3>
-                <p>公历周期 · 毕达哥拉斯法，保留 11、22、33</p>
-                {Object.entries(c.numbers).map(([x, v]) => (
-                  <p key={x}>
-                    {x}　{v.formula}
-                  </p>
-                ))}
-              </>
-            )}
-          </>
-        ) : (
-          <p>仅有生肖资料。请输入出生日期以计算个人数字和可确认的柱位。</p>
-        )}
-        <p>传统文化体验，结果受流派、时区及资料精度影响，不作现实预测。</p>
+        <h2>属{signs[sign]}的你</h2>
+        <small>
+          {d.date} · {c ? "结合你提供的生日" : "按生肖解读"}
+        </small>
+        <h3>{info.title}</h3>
+        <p>{info.summary}</p>
+        <h3>今天可以试试</h3>
+        <p>
+          {info.today.text}
+          {personalTip(data)}
+        </p>
+        <h3>{year.year} 年的生活建议</h3>
+        {[info.work, info.money, info.love, info.rest].map((x) => (
+          <p key={x}>{x}</p>
+        ))}
+        <p>仅供娱乐与自我反思。</p>
         <div className="row">
           {go("开启旅程", "更新资料")}
-          {save("报告 · " + panel + " " + d.date)}
+          {save("报告 · " + d.date)}
           <button onClick={() => window.print()}>打印 / PDF</button>
         </div>
         {back}
       </>
     );
-  }
   return (
     <>
-      <h2>{panel}</h2>
+      <h2>{labels[panel] || panel}</h2>
       <Activities {...props} save={save} />
       {back}
     </>

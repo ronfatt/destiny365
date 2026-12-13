@@ -1,3 +1,4 @@
+import { reading } from "../lib/reading";
 import Art from "./card";
 import { guaAdvice, tarotName, areas } from "../lib/content";
 import { useEffect, useState } from "react";
@@ -26,6 +27,7 @@ import type { View } from "../lib/state";
 import type { Call } from "./home";
 import zhou from "../lib/zhou.json";
 export default function Activities({
+  calendarSign,
   panel,
   data,
   call,
@@ -35,6 +37,7 @@ export default function Activities({
   guardian,
   level,
 }: {
+  calendarSign: number;
   panel: string;
   data: View;
   call: Call;
@@ -46,7 +49,8 @@ export default function Activities({
 }) {
   const { state: s, day: d } = data,
     date = d.date;
-  const [n, N] = useState(0),
+  const [zodiac, changeZodiac] = useState(calendarSign),
+    [n, N] = useState(0),
     [q, Q] = useState(""),
     [checked, C] = useState(false),
     [fields, F] = useState(s.journal[date] || ["", "", "", "", "", ""]),
@@ -54,8 +58,9 @@ export default function Activities({
     [selected, D] = useState(date),
     [msg, M] = useState("");
   useEffect(() => {
-    if (panel === "命理日历") void call("calendar", start);
-  }, [start]);
+    if (panel === "命理日历" && zodiac >= 0)
+      void call("calendar", { start, sign: zodiac });
+  }, [start, zodiac]);
   function download(url: string, name: string) {
     const a = document.createElement("a");
     a.href = url;
@@ -255,8 +260,7 @@ export default function Activities({
       <>
         <em>ORACLE AI　·　{data.ai ? "OpenAI" : "本地反思练习，未连接 AI"}</em>
         <p>
-          今日已用 {s.usage[date] || 0} / {s.expires > date ? 30 : 5}{" "}
-          次　·　累计 {s.tokens} tokens
+          今日已用 {s.usage[date] || 0} / {s.expires > date ? 30 : 5} 次
         </p>
         {s.messages.map(([a, b], i) => (
           <div key={i} className="panel">
@@ -270,7 +274,7 @@ export default function Activities({
             checked={checked}
             onChange={(e) => C(e.target.checked)}
           />
-          授权本次使用生肖、今日指引、已计算的盘面和牌面
+          这次回答可以参考我的生肖、生日解读和抽牌记录
         </label>
         <small>不读取日记。已连接时，问题及授权资料将发送至 OpenAI。</small>
         <textarea
@@ -412,21 +416,58 @@ export default function Activities({
     );
   }
   if (panel === "命理日历") {
-    const month = data.calendar || [],
+    if (zodiac < 0)
+      return (
+        <>
+          <p>想看哪个生肖的日历？</p>
+          <div className="choices">
+            {[...signs].map((x, i) => (
+              <button key={i} onClick={() => changeZodiac(i)}>
+                <img alt="" src={"/" + i + ".webp"} />
+                {x}
+              </button>
+            ))}
+          </div>
+        </>
+      );
+    const month =
+        data.calendarSign === zodiac && data.calendar?.[0].date === start
+          ? data.calendar
+          : [],
       day = month.find((x) => x.date === selected);
     function move(n: number) {
       const a = new Date(start);
       a.setUTCMonth(a.getUTCMonth() + n);
+      if (a.getUTCFullYear() < 1901 || a.getUTCFullYear() > 2100) return;
       A(a.toISOString().slice(0, 10));
       D(a.toISOString().slice(0, 10));
     }
     return (
       <>
+        <label>
+          查看生肖
+          <select
+            value={zodiac}
+            disabled={!month.length}
+            onChange={(e) => changeZodiac(+e.target.value)}
+          >
+            {[...signs].map((x, i) => (
+              <option key={i} value={i}>
+                {x}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="row">
-          <button onClick={() => move(-1)}>上月</button>
+          <button disabled={!month.length} onClick={() => move(-1)}>
+            上月
+          </button>
           <strong className="text-center">{start.slice(0, 7)}</strong>
-          <button onClick={() => move(1)}>下月</button>
+          <button disabled={!month.length} onClick={() => move(1)}>
+            下月
+          </button>
           <button
+            disabled={!month.length}
             onClick={() => {
               A(date.slice(0, 7) + "-01");
               D(date);
@@ -458,8 +499,12 @@ export default function Activities({
         {day && (
           <div className="panel">
             {day.date}　农历{day.lunar} · {day.gz}日 · {day.jie}
-            <h3>{day.date > date ? "暂无已发布预告" : day.theme}</h3>
-            <p>{day.date <= date && day.action}</p>
+            <h3>
+              {day.date > date
+                ? "这天的提醒还没发布"
+                : reading(zodiac, day).today.title}
+            </h3>
+            <p>{day.date <= date && reading(zodiac, day).today.text}</p>
             {Object.keys(s.awards)
               .filter((x) => x.startsWith(day.date))
               .map((x) => x.slice(10))
@@ -473,35 +518,30 @@ export default function Activities({
     const items = Object.entries(s.saved);
     return (
       <>
-        <h3>
-          {level} · 已收藏 {items.length} 件
-        </h3>
-        <p>
-          守护者 {items.filter(([x]) => x.startsWith("守护者")).length}
-          /12　·　卦象 {items.filter(([x]) => x.startsWith("易经")).length}
-          /64　·　塔罗 {items.filter(([x]) => x.startsWith("塔罗")).length}/78
-        </p>
-        <div className="choices">
-          {names.map((x, i) => (
-            <button key={x} onClick={() => guardian(i)}>
-              <img
-                style={{
-                  filter: s.saved["守护者 · " + x]
-                    ? ""
-                    : "grayscale(1) brightness(.4)",
-                }}
-                src={"/" + i + ".webp"}
-                alt={x}
-              />
-              {x}
-            </button>
-          ))}
-        </div>
+        {items.length === 0 && (
+          <>
+            <p>
+              还没有收藏。打开喜欢的生肖分析，点右上角的「收藏」，以后就能在这里找到它。
+            </p>
+            <button onClick={() => show("选择生肖")}>去选生肖</button>
+          </>
+        )}
         {items.map(([k, v]) => (
           <div key={k} className="row">
-            <span>
-              {k} · {v}
-            </span>
+            {k.startsWith("守护者 · ") && names.includes(k.slice(6)) ? (
+              <button onClick={() => guardian(names.indexOf(k.slice(6)))}>
+                <img
+                  width={44}
+                  src={"/" + names.indexOf(k.slice(6)) + ".webp"}
+                  alt=""
+                />
+                {signs[names.indexOf(k.slice(6))]} · {k.slice(6)}
+              </button>
+            ) : (
+              <span>
+                {k} · {v}
+              </span>
+            )}
             {save(k)}
           </div>
         ))}
@@ -521,10 +561,12 @@ export default function Activities({
             <option key={x}>{x}</option>
           ))}
         </select>
-        <h3>{relation(q ? +q : sign, n)}</h3>
+        <h3>
+          属{signs[q ? +q : sign]}和属{signs[n]}的相处建议
+        </h3>
         <p>
-          传统地支分组不自动成局，也不能判定关系好坏。与{msg || "伴侣"}
-          谈谈如何兼顾「{gifts[q ? +q : sign]}」与「{gifts[n]}
+          和{msg || "伴侣"}
+          聊聊怎么兼顾「{gifts[q ? +q : sign]}」与「{gifts[n]}
           」。各自写下一条最重要的期待，再协商分工。
         </p>
       </>

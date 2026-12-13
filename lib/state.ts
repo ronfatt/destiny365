@@ -21,10 +21,12 @@ export type View = {
   account: boolean;
   media: import("./editor").Catalog["media"];
   state: State;
+  days: (ReturnType<typeof calendar> & { edited: boolean })[];
   day: ReturnType<typeof calendar>;
   chart: ReturnType<typeof chart>;
   prices: number[];
   ai: boolean;
   admin: boolean;
+  calendarSign?: number;
   calendar?: ReturnType<typeof calendar>[];
 };

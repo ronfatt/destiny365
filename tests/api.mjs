@@ -57,3 +57,14 @@ assert.equal((await fetch(url + "/api/cron")).status, 403);
 console.log(
   "Entitlements, records, calendar, chart, oracle and access checks passed",
 );
+for (const [birth, i] of [
+  ["2024-02-09", 3],
+  ["2024-02-10", 4],
+]) {
+  const r = await fetch(url + "/api/sign", {
+    method: "POST",
+    body: JSON.stringify({ birth }),
+  });
+  assert.equal((await r.json()).sign, i);
+  assert.equal(r.headers.get("set-cookie"), null);
+}

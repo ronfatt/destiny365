@@ -4,18 +4,15 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || "/usr/bin/chromium",
   args: ["--no-sandbox"],
 });
+const errors = [];
 try {
   for (const width of [1440, 390]) {
     const page = await browser.newPage({
-      viewport: { width, height: width > 500 ? 1000 : 844 },
+      viewport: { width, height: width === 390 ? 844 : 1000 },
+      reducedMotion: "reduce",
     });
-    page.on("pageerror", (e) => console.error(e));
-    page.setDefaultTimeout(6000);
-    await page.goto(process.env.TEST_URL || "http://127.0.0.1:3000", {
-      waitUntil: "networkidle",
-    });
-    await page.screenshot({ path: "/tmp/home" + width + ".jpg" });
-    assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    page.setDefaultTimeout(5500);
+    page.on("pageerror", (e) => errors.push(e.message));
     const click = async (name) =>
       ((await page.locator("dialog").isVisible())
         ? page.locator("dialog")
@@ -24,41 +21,73 @@ try {
         .getByRole("button", { name, exact: true })
         .first()
         .click();
-    await click("以游客身份体验");
-    await page.locator("dialog .choices button").nth(7).click();
-    await click("以羊的身份查看今日指引");
-    await page.locator("dialog").getByText("今日五维提示").waitFor();
-    await click("今日塔罗");
-    await click("选牌1");
-    await page.locator("dialog .panel h2").waitFor();
-    const card = await page.locator("dialog .panel h2").textContent();
+    const inspect = async () => {
+      assert(
+        await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+      );
+      assert.doesNotMatch(
+        await page.locator("main").innerText(),
+        /五大命理|五维|紫微|命宫|八字|数术|排盘/,
+      );
+    };
+    await page.goto(process.env.TEST_URL || "http://127.0.0.1:3000", {
+      waitUntil: "networkidle",
+    });
+    await page.screenshot({
+      path: "/tmp/new" + width + ".jpg",
+      fullPage: true,
+    });
+    await inspect();
+    const titles = new Set();
+    for (const sign of "鼠牛虎兔龙蛇马羊猴鸡狗猪") {
+      await click("查看属" + sign + "的分析");
+      await page
+        .getByText("属" + sign + " · ", { exact: false })
+        .first()
+        .waitFor();
+      await inspect();
+      titles.add(await page.locator("h1").innerText());
+      assert.equal(await page.locator(".advice>div").count(), 4);
+      if (sign === "羊") {
+        await page.screenshot({
+          path: "/tmp/detail" + width + ".jpg",
+          fullPage: true,
+        });
+        await click("收藏");
+        await page.getByRole("button", { name: "已收藏" }).waitFor();
+        await click("设为我的生肖");
+        await page.getByText("我的生肖 · 制作分享卡").waitFor();
+      }
+      await click("全部生肖");
+    }
+    assert.equal(titles.size, 12);
+    await click("我的收藏");
+    await page.locator("dialog").getByText("羊 · 觉醒者").click();
     await page.reload({ waitUntil: "networkidle" });
-    await click("进入我的旅程");
-    await click("今日塔罗");
-    assert.equal(await page.locator("dialog .panel h2").textContent(), card);
-    await click("返回我的旅程");
-    await click("编辑档案");
-    await page.locator("dialog input").first().fill("测试");
-    await click("继续");
-    await click("继续");
-    await page.locator("input[type=date]").fill("2000-02-29");
-    await click("继续");
-    await page.locator("input[type=time]").fill("10:00");
-    await click("继续");
-    await click("继续");
-    await click("女");
-    await click("继续");
-    await click("继续");
-    await click("揭晓我的守护者");
+    assert.match(await page.locator(".signHero").innerText(), /属羊/);
+    await click("全部生肖");
+    await click("查生肖");
+    await page.locator("dialog input[type=date]").fill("2024-02-09");
+    await click("查看我的生肖分析");
+    await page.locator(".signHero").getByText(/属兔/).waitFor();
+    await click("运势日历");
+    await page.locator("dialog .calendar button").first().waitFor();
+    assert.equal(await page.locator("dialog select").inputValue(), "3");
+    assert.equal(
+      await page.locator("dialog .panel h3").innerText(),
+      await page.locator(".dailyNote h2").innerText(),
+    );
+    await click("关闭");
+    await click("我的");
     await page
       .locator("dialog")
-      .getByRole("button", { name: "进入我的旅程", exact: true })
-      .click();
-    await click("个人报告");
-    await page.locator("dialog").getByText("紫微斗数 · iztro 默认派").waitFor();
-    console.log(width, "OK", card);
+      .getByText(/羊 · 觉醒者/)
+      .waitFor();
+    await click("关闭");
     await page.close();
+    console.log("Passed", width);
   }
+  assert.deepEqual(errors, []);
 } finally {
   await browser.close();
 }
