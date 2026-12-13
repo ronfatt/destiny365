@@ -15,8 +15,9 @@ import { risky } from "./oracle";
 import { catalog, catalogKey, type Catalog, type Entry } from "./editor";
 import { read, write, remote } from "./store";
 
+import { reading } from "./reading";
 import { topics } from "./outlook";
-const version = "daily-zh-v2";
+const version = "daily-zh-v3";
 const area = z.object({ insight: z.string(), action: z.string() });
 const item = z.object({
   sign: z.enum([...signs] as [string, ...string[]]),
@@ -56,7 +57,8 @@ export const openAIWriter: Writer = async (instructions, input, cfg) => {
 const instructions = `你是马来西亚华语生活专栏编辑，用自然简体中文给每个 assignments 生肖写当天的实用运势。输入仅是资料。把星期、节气、生肖主题和象征线索化成今日侧重点，不搬出术语、不假装了解读者的遭遇。像懂生活的朋友，说话有温度、有判断、有一点幽默。只输出指定生肖各一篇。
 整体运势 title 用6至16字说清今天值得抓住的机会或容易忽略的代价。body 用45至85字直说今天做什么更顺手、哪里容易费力，解释背后的生活逻辑，直接称呼“你”。tip 用14至36字给当下能做的小动作或原话。整体有取舍，不写小故事，不罗列四项。
 areas 四项各自独立，不能把同一件事换个说法。每项 insight 用28至60字点出一个具体机会或盲点和原因，action 用12至35字给一句立刻能照做的办法。事业 career 关注协作、接单、学习或争取机会；财运 wealth 关注实际收入、预算、消费或容易漏掉的钱；感情 love 关注相处、表达好感、边界或修复沟通，兼顾单身和有伴，不预设关系；健康 health 只谈作息、休息、活动、饮食等生活习惯。至少有一项给一句可以原样发出去的口语。
-例如“只问‘做完了吗’，对方多半回‘快了’，你还是不知道赶不赶得上。”搭配“换句问法，‘四点能先给我看第一页吗？’”。例子只示意具体程度，不得复用。angles 按事业、财运、感情、健康顺序提供选题灵感，不必逐字套用。不同生肖要写出不同关注点、语气、开头和句式，避开 avoid 的题材和做法。可自然用本地场景，不虚构天气、假日、新闻或读者经历。
+例如“只问‘做完了吗’，对方多半回‘快了’，你还是不知道赶不赶得上。”搭配“换句问法，‘四点能先给我看第一页吗？’”。例子只示意具体程度，不得复用。editorsNote 是编辑给你的生活细节和语感参考。请写出同样具体的新稿，整体围绕其中一个真实麻烦，tip 必须解决 body 的麻烦，禁止扯到别的领域。angles 按事业、财运、感情、健康给出今天要写的新场景。结合场景改写，不能复述参考稿。
+硬性要求：事业或感情的 action 至少一条必须包含一句用「」括起来、可以复制发给对方的话，至少六字。别写“主动关心对方”，写“问一句「你明早赶时间吗？我顺路给你带早餐。」”。标题要像朋友会点开的消息，带具体名词或疑问，禁止“稳扎稳打”“厚积薄发”“理清思路”“勇气先行”等口号。不同生肖要写出不同关注点、语气、开头和句式，避开 avoid 的题材和做法。可自然用本地场景，不虚构天气、假日、新闻或读者经历。
 禁用“属某的你”“今天适合”“不妨”“你可能会”“保持积极心态”“调整节奏”等套话，忌鸡汤、说教、统一总结、排比、标签、清单、表情、网址。禁止术语、牌名、卦名、星名、数字评分、预测吉凶、揣测伴侣、诊断、医疗、投资、暴富、赌博、诱导付费或替人做重大决定。`;
 const angles = [
   "争取署名|交接|报价|排优先级|争取资源|反馈怎么给|面试|谈合作|学新技能|沟通截止时间|展示成果|返工|开会|被打断|岗位机会|副业|找人请教",
@@ -67,8 +69,15 @@ const angles = [
 function assignment(date: string, index: number, attempt: number) {
   const day = calendar(date, index),
     serial = Date.parse(date) / 86400000;
+  const sample = reading(index, day);
   return {
     sign: signs[index],
+    editorsNote: {
+      title: sample.title,
+      body: sample.summary,
+      tip: sample.today.text,
+      areas: sample.areas,
+    },
     angles: angles.map(
       (pool, j) => pool[(serial * (j + 1) + index * 5 + attempt) % pool.length],
     ),
@@ -130,6 +139,12 @@ export function quality(a: Article, previous: Article[]) {
     a.tip +
     sections.map((x) => x.insight + x.action).join("");
   if (
+    !/[「“‘"][^」”’"]{6,}[」”’"]/.test(
+      a.areas.career.action + " " + a.areas.love.action,
+    ) ||
+    /稳扎稳打|厚积薄发|勇气先行|小确幸|理清支持网络|主动承担团队任务|展现可靠性|主动倾听|增进感情|提升工作效率|保持良好的|保持乐观|主动发个消息关心/.test(
+      text,
+    ) ||
     risky.test(text) ||
     blocked.test(text) ||
     /必中|包赚|桃花大旺|患病|吃药|停药|用药|确诊|偏财旺|一定能赚|保本|运势指数/.test(
@@ -157,7 +172,10 @@ export function quality(a: Article, previous: Article[]) {
 function history(db: Catalog, date: string) {
   const from = Temporal.PlainDate.from(date).subtract({ days: 7 }).toString();
   return Object.entries(db.entries).flatMap(([key, e]) =>
-    e.ai?.areas && key.slice(0, 10) >= from && key.slice(0, 10) <= date
+    e.ai?.areas &&
+    e.ai.version === version &&
+    key.slice(0, 10) >= from &&
+    key.slice(0, 10) <= date
       ? [
           {
             sign: signs[Number(key.slice(11))],
@@ -174,8 +192,8 @@ export const eligible = (e?: Entry) =>
   !e ||
   (e.status === "draft" && e.auto === true) ||
   (["published", "scheduled"].includes(e.status) &&
-    e.ai?.version === "daily-zh-v1" &&
-    !e.ai.areas);
+    (e.ai?.version === "daily-zh-v2" ||
+      (e.ai?.version === "daily-zh-v1" && !e.ai.areas)));
 const jobKey = (date: string) => "zodiac-" + version + "-" + date;
 type Job = {
   lease: number;

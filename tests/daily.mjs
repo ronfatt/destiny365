@@ -19,12 +19,14 @@ let calls = 0;
 function article(sign) {
   const i = content.signs.indexOf(sign);
   const x = lib.reading(i, engine.calendar(date, i));
+  x.areas.love.action =
+    "「" + x.areas.love.action.replace(/[「」]/g, "") + "」";
   return {
     sign,
     title: x.title,
-    body: x.summary + x.annualSummary.slice(0, 42),
+    body: x.summary,
     areas: x.areas,
-    tip: x.today.text + "。给自己一点时间。",
+    tip: x.today.text,
   };
 }
 const writer = async (instructions, input, cfg) => {
@@ -68,6 +70,7 @@ assert(daily.eligible({ status: "published", ai: { version: "daily-zh-v1" } }));
 assert(!daily.eligible({ status: "archived", ai: { version: "daily-zh-v1" } }));
 assert(!daily.eligible({ status: "published", theme: "人工审核" }));
 assert(!daily.quality({ ...old, areas: undefined }, []));
+assert(!daily.quality({ ...old, tip: "主动承担团队任务，展现可靠性。" }, []));
 const unsafe = structuredClone(old);
 unsafe.areas.health.action = "今晚一定会生病，必须吃药。";
 assert(!daily.quality(unsafe, []));
