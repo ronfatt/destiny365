@@ -246,3 +246,21 @@ for (const bad of [
 console.log(
   "Annual fusion, follow-ups, permission boundaries and expense prompts passed",
 );
+const savings = readingEngine.savingsRoute(question, base);
+const deeper = {
+  q: savings.options[0],
+  history: [{ q: question.q, text: savings.reading }],
+};
+const next = readingEngine.savingsRoute(deeper, readingEngine.fortune(deeper));
+assert.notEqual(next.reading, savings.reading);
+assert.notEqual(next.action, savings.action);
+assert.match(next.reading, /接得上/);
+assert.match(savings.reading, /财运/);
+for (const q of next.options) {
+  const followup = { q, history: deeper.history };
+  assert.notEqual(
+    readingEngine.savingsRoute(followup, readingEngine.fortune(followup))
+      .reading,
+    next.reading,
+  );
+}

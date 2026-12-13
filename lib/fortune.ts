@@ -327,24 +327,9 @@ export function repairCase({ history, q }: Dialogue) {
       history.slice(-3).some((h) => /修车|维修费/.test(h.q)))
   );
 }
-export function readingText(f: Fortune, input: Dialogue) {
-  const { year, topic, focus, arc } = f;
-  const care = repairCase(input) && topic === "财运";
+export function readingText(f: Fortune) {
   const personal = f.scope === "已授权的个人资料";
-
-  let text = care
-    ? arc % 2
-      ? "说到守财，" +
-        year +
-        " 年还有一层提醒，钱花出去之前，把含糊的地方问明白。修车时分清哪些关系到安全、哪些可以另约时间，你就多了一点安排的余地。"
-      : "你担心的是，好不容易攒起来的钱，会不会又留不住了。\n\n" +
-        year +
-        " 年，属" +
-        f.sign +
-        "的财运，我会把重点放在「" +
-        focus +
-        "」。修车这笔开销，不能说明你接下来财运差。存下的钱能在需要时护住生活，也是守财的一部分。"
-    : year + " 年 · 属" + f.sign + "的" + topic + "\n" + f.line;
+  let text = f.year + " 年 · 属" + f.sign + "的" + f.topic + "\n" + f.line;
   if (
     personal ||
     f.factors[2].name === "上次完整起卦" ||
@@ -359,27 +344,114 @@ export function localReading(
   original: Pick<Turn, "text" | "action" | "options">,
 ) {
   if (supportOnly(input.q)) return original;
-  if (f.topic === "财运" && /开源|收入机会|增加收入/.test(input.q))
+  const route = savingsRoute(input, f);
+  if (route)
     return {
-      text:
-        readingText(f, input) +
-        "\n你更倾向于把手里的本事做深，还是试一种新做法？",
-      action: "问一位熟悉你的人，哪项小事他最愿意请你帮忙。",
-      options: ["我想看看合作机会", "我想回头看看守财"],
-    };
-  if (repairCase(input) && f.topic === "财运")
-    return {
-      text:
-        readingText(f, input) +
-        "\n你更想看看怎样守住积蓄，还是接下来怎么安排收入？",
-      action: "给下次保养单独留一格，让日常储蓄照常继续，哪怕这次只存一点。",
-      options: ["我想看怎么守住积蓄", "我想了解收入机会", "我想聊聊最近的压力"],
+      text: route.reading,
+      action: route.action,
+      options: route.options,
     };
   return {
     ...original,
     text:
-      readingText(f, input) +
+      readingText(f) +
       "\n\n" +
       original.text.replace(/^\d+ 年，属羊的年度主题是「重新定位」。/, ""),
   };
+}
+
+// Savings has its own progression. Keep the annual reading and follow-up
+// paths outside the model so a free-form reply cannot turn into an intake form.
+export function savingsRoute(input: Dialogue, f: Fortune) {
+  if (f.topic !== "财运" || supportOnly(input.q)) return;
+  const thread = [input.q, ...input.history.slice(-4).map((t) => t.q)].join(
+    " ",
+  );
+  if (!/储蓄|存钱|守财|存款|存起来|财运|修车|积蓄|攒钱|开源|进账/.test(thread))
+    return;
+  const { year, sign, arc } = f;
+  const chosen = /开源|收入机会|增加收入|进账/.test(input.q)
+    ? "income"
+    : /节奏|月份|几月|阶段|上半年|下半年/.test(input.q)
+      ? "timing"
+      : /合作|约定|条件|细节/.test(input.q)
+        ? "terms"
+        : /再看看守财/.test(input.q)
+          ? "continue"
+          : arc === 0
+            ? "first"
+            : arc === 1
+              ? "continue"
+              : arc % 2
+                ? "terms"
+                : "timing";
+  const times = yearData.months;
+  const home = f.factors[1].value.includes("太阴化禄")
+    ? "先守好已有的，再慢慢添进去"
+    : "先看清钱的去处，再决定往哪里使力";
+  const personal =
+    f.scope === "已授权的个人资料" ||
+    f.factors[2].name === "上次完整起卦" ||
+    f.factors[4].name === "今天已抽的牌";
+  const personalNote = personal
+    ? "结合你选的资料，还有一点值得留心，" + f.emphasis + "。"
+    : "";
+  const paths = {
+    first: {
+      reading:
+        year +
+        " 年，属" +
+        sign +
+        "的财运，我会用四个字来讲，「稳中有守」。" +
+        home +
+        "。" +
+        (repairCase(input)
+          ? "钱用在行车安全上，也是积蓄在保护你。一笔修车费，说明不了往后的财运好坏。"
+          : "留得住钱，也包括有需要时能安心地用它。"),
+      action: repairCase(input)
+        ? "给下一次保养单独留个位置。下次存钱时，先把储蓄的习惯接回来。"
+        : "下一笔收入到账时，先给想守住的那个目标留一份。",
+      options: ["我还能慢慢存起来吗？", "我想看开源机会", "财运有哪些阶段？"],
+    },
+    continue: {
+      reading:
+        year +
+        " 年的财运还有个值得把握的地方，积累靠的是接得上。" +
+        (repairCase(input)
+          ? "修车用了一笔，之前养成的习惯还在。"
+          : "有一阵存得少，之前养成的习惯还在。") +
+        "另一个守财的提醒是，碰到没说清的收费，先问明白再答应。能提前看见一笔支出，就更容易留住下一笔钱。",
+      action: "把下次存钱的日子标在日历上，先不要求自己一次补齐。",
+      options: ["财运有哪些阶段？", "我想看开源机会", "哪些约定要留心？"],
+    },
+    timing: {
+      reading:
+        year +
+        " 年的财运，可以借三个时间点来照看。年初「" +
+        times[0] +
+        "」，先看手里已有的；六月「" +
+        times[5] +
+        "」，把过紧的目标放松一点；九月「" +
+        times[8] +
+        "」，把长期收费和分摊再谈清楚。这是给你回看的节点，并不预示哪月会进财或花钱。",
+      action: "先挑一个月份，给未来的自己留一句提醒。",
+      options: ["我想看开源机会", "哪些约定要留心？", "再看看守财"],
+    },
+    income: {
+      reading:
+        year +
+        " 年的财运，开源可以从身边人的实际需要找起。与其急着开一条陌生的路，先留意别人反复请你帮忙的那件事。有人需要、你也做得来，再谈时间和报酬。",
+      action: "挑一件常有人找你帮忙的事，问问对方最看重哪个环节。",
+      options: ["合作时要留心什么？", "财运有哪些阶段？", "再看看守财"],
+    },
+    terms: {
+      reading:
+        year +
+        " 年谈财运，要多留心口头约定。对方说「都包了」，你听到的范围可能跟他想的不一样。把价钱包含什么、什么要另外算问清楚，也是在守财。",
+      action: "下次听到「全包」，多问一句「还有哪一项要另外付？」",
+      options: ["我想看开源机会", "财运有哪些阶段？", "再看看守财"],
+    },
+  };
+  const result = paths[chosen];
+  return { ...result, reading: result.reading + personalNote };
 }
