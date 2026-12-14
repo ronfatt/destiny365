@@ -9,19 +9,25 @@
 }
 .skyArt {
   position: absolute;
-  inset: 0 40% 0 0;
+  inset: 0 auto auto 0;
+  width: 54%;
+  height: 100svh;
   overflow: hidden;
   z-index: -1;
-  mask-image: linear-gradient(90deg, black 63%, transparent);
+  mask-image: linear-gradient(90deg, black 76%, transparent);
 }
 .sage {
   position: absolute;
-  width: max(100%, 80dvh);
+  width: min(100%, 80svh);
   aspect-ratio: 1122/1402;
-  left: 43%;
-  top: 43%;
-  translate: -50% -30%;
-  background: url(/master.webp) center/cover;
+  left: 46%;
+  top: calc(50% + 30px);
+  translate: -50% -50%;
+  background: center/100% 100% no-repeat;
+  mask-image:
+    linear-gradient(transparent, black 7% 92%, transparent),
+    linear-gradient(90deg, transparent, #000 6% 94%, transparent);
+  mask-composite: intersect;
   animation: inhale 5s ease-in-out infinite alternate;
   transform-origin: 50% 80%;
   transition:
@@ -340,23 +346,29 @@
   color: var(--champ);
 }
 @media (max-width: 820px) {
+  .sanctum {
+    --art-height: min(111vw, 52svh);
+  }
   .sanBody {
     padding: 0;
     display: block;
-    margin-top: min(76vw, 37dvh);
+    margin-top: var(--art-height);
     min-height: 0;
   }
   .skyArt {
     inset: 0 0 auto;
-    height: calc(min(76vw, 37dvh) + 66px);
-    mask-image: linear-gradient(black 70%, transparent);
+    width: 100%;
+    height: calc(var(--art-height) + 30px);
+    mask-image: linear-gradient(black 89%, transparent);
   }
   .sage {
-    width: min(100%, 52dvh);
+    width: min(100%, calc(48svh - 40px));
     left: 50%;
-    top: 47%;
-    translate: -50% -30%;
-    mask-image: linear-gradient(90deg, transparent, #000 5% 95%, transparent);
+    top: 44px;
+    translate: -50% 0;
+    mask-image:
+      linear-gradient(transparent, black 5%),
+      linear-gradient(90deg, transparent, #000 5% 95%, transparent);
   }
   .sanNav {
     padding: 13px 14px;
@@ -383,7 +395,7 @@
     padding: 18px 5% max(22px, env(safe-area-inset-bottom));
     border-radius: 25px 25px 0 0;
     border-bottom: none;
-    min-height: calc(100dvh - min(76vw, 37dvh));
+    min-height: calc(100dvh - var(--art-height));
   }
   .counsel header {
     padding-bottom: 11px;
@@ -564,20 +576,7 @@
 .chartActive button {
   color: var(--champ);
 }
-.portrait .sage {
-  aspect-ratio: 1;
 
-  translate: -50% -36%;
-  mask-image: linear-gradient(transparent, black 10% 82%, transparent);
-}
-.portrait .gem {
-  top: 20.3%;
-  left: 50.7%;
-}
-.portrait .wheel {
-  top: 81%;
-  width: 26%;
-}
 .portrait .counsel {
   border-color: color-mix(in srgb, var(--aura) 50%, transparent);
   background: linear-gradient(
@@ -663,4 +662,30 @@
 }
 .hostPicker button:is(:hover, :focus-visible) img {
   box-shadow: 0 0 14px #c8a96b88;
+}
+@media (max-width: 820px) {
+  .skyArt::before {
+    content: "";
+    position: absolute;
+    inset: -18px;
+    background: var(--master-art) center 30% / cover no-repeat;
+    filter: blur(19px);
+    opacity: 0.44;
+  }
+  .counsel h1 {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 374px) {
+  .counsel header > div {
+    display: block;
+  }
+  .counsel header small {
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .counsel h1 {
+    font-size: 20px;
+    margin: 0;
+  }
 }

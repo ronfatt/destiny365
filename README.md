@@ -79,7 +79,7 @@ npm start
 
 十二生肖入口使用 /?sign= 加 rat、ox、tiger、rabbit、dragon、snake、horse、goat、monkey、rooster、dog、pig。进入对话后，顶部的「今日运势」沿用用户的生肖。解读下方可切换大师，出生资料仅在当次对话内继续有效。
 
-角色设定、开场白和语速见 lib/duo.ts，眼部及嘴部位置见 app/sage-face.tsx。羊使用 master.webp，其余使用已有的 362 像素方形原画。每位可设置 OPENAI_<ANIMAL>_VOICE 或 ELEVENLABS_<ANIMAL>_VOICE_ID，ANIMAL 取入口英文名大写，例如 OPENAI_TIGER_VOICE。部分角色共用基础音色，ElevenLabs 未指定角色 ID 时使用全站默认音色。
+角色设定、开场白和语速见 lib/duo.ts，眼部及嘴部位置见 app/sage-face.tsx。一对一页面使用 1122 × 1402 的半身像。羊沿用 public/master.webp，其他角色使用 public/masters/ 下的编号 WebP 文件。替换立绘时需同步调整眼、嘴和宝石坐标。首页生肖选择保留原来的方形图。每位可设置 OPENAI_<ANIMAL>_VOICE 或 ELEVENLABS_<ANIMAL>_VOICE_ID，ANIMAL 取入口英文名大写，例如 OPENAI_TIGER_VOICE。部分角色共用基础音色，ElevenLabs 未指定角色 ID 时使用全站默认音色。
 
 本地生产构建启动后，运行 node tests/twelve.mjs 检查十二组生日和自报生肖、跨角色接续、立绘及手机端选择器，node tests/duo.mjs 检查双向切换与生肖冲突。使用隔离的测试数据库和无密钥配置。
 

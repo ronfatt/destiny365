@@ -125,24 +125,43 @@ function draw(
     }
   }
 }
-// Pixel landmarks on the square 362px guardian portraits. The ram has its
-// own higher-resolution muzzle rig above. Each row is left eye, right eye,
-// eye line, iris radius, lip centre, lip line, half width and corner offset.
+// Native coordinates on the 1122 × 1402 conversation artwork:
+// left/right eye, eye line, radius, mouth centre, seam, half width, corner rise.
 const landmarks = [
-  [141, 225, 136, 8, 184, 203, 17, 6],
-  [135, 230, 124, 6, 184, 200, 30, 7],
-  [148, 220, 130, 7, 184, 208, 32, 8],
-  [145, 223, 145, 9, 186, 210, 19, 5],
-  [158, 216, 116, 5, 187, 175, 22, 1],
-  [151, 215, 103, 7, 182, 141, 21, -6],
-  [147, 236, 102, 5, 193, 225, 23, -2],
+  [456, 676, 394, 20, 572, 564, 72, 12],
+  [437, 685, 370, 15, 571, 567, 90, 4],
+  [479, 650, 353, 15, 570, 538, 82, -9],
+  [470, 655, 404, 18, 564, 532, 60, 6],
+  [475, 664, 383, 14, 571, 539, 69, 8],
+  [455, 665, 327, 21, 562, 428, 86, 8],
+  [458, 675, 397, 15, 573, 687, 48, 6],
   null,
-  [160, 205, 129, 5, 182, 188, 20, 4],
-  [154, 215, 115, 5, 185, 138, 12, -10],
-  [151, 215, 111, 5, 182, 174, 28, 6],
-  [140, 230, 121, 5, 188, 167, 28, 6],
+  [488, 646, 400, 18, 575, 568, 83, 21],
+  [466, 655, 409, 17, 564, 505, 67, 32],
+  [474, 660, 383, 15, 572, 564, 77, 7],
+  [448, 675, 386, 12, 573, 518, 91, 9],
 ] as const;
-const portraitBox = { x: 98, y: 70, w: 170, h: 190 };
+const jewels = [
+  [565, 260],
+  [562, 254],
+  [564, 220],
+  [562, 275],
+  [568, 257],
+  [562, 216],
+  [565, 258],
+  [570, 298],
+  [616, 1027],
+  [563, 298],
+  [565, 255],
+  [561, 243],
+];
+export const portraitUrl = (host: number) =>
+  host === 7 ? "/master.webp" : "/masters/" + host + ".webp";
+export function gemPosition(host: number) {
+  const [x, y] = jewels[host];
+  return { left: (x / 1122) * 100 + "%", top: (y / 1402) * 100 + "%" };
+}
+const portraitBox = { x: 354, y: 242, w: 416, h: 516 };
 function drawPortrait(
   c: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -160,13 +179,13 @@ function drawPortrait(
   const { x, y, w, h } = portraitBox;
   c.drawImage(img, x, y, w, h, x, y, w, h);
   for (const center of [left, right]) {
-    const radius = r + 10;
+    const radius = r + 29;
     for (let i = -radius; i < radius; i++) {
       const k = (1 - (i / radius) ** 2) ** 2,
         px = center + i;
       const close =
-        Math.max(0, Math.min(0.97, blink + squint)) * Math.min(1, 1.7 * k);
-      const lift = brow * 0.29 * k,
+        Math.max(0, Math.min(0.97, blink + squint)) * Math.min(1, 1.65 * k);
+      const lift = brow * 0.8 * k,
         top = eyes - r,
         bottom = eyes + r;
       const a = top - lift + close * r * 1.25,
@@ -174,44 +193,50 @@ function drawPortrait(
       c.drawImage(
         img,
         px,
-        top - 19,
+        top - 55,
         1,
-        19,
+        55,
         px,
-        top - 19,
+        top - 55,
         1,
-        a - top + 19 + 0.3,
+        a - top + 55 + 0.3,
       );
-      c.drawImage(img, px, top, 1, r * 2, px, a, 1, b - a + 0.3);
-      c.drawImage(img, px, bottom, 1, 15, px, b, 1, bottom + 15 - b + 0.3);
+      c.drawImage(img, px, top, 1, 2 * r, px, a, 1, b - a + 0.3);
+      c.drawImage(img, px, bottom, 1, 40, px, b, 1, bottom + 40 - b + 0.3);
     }
   }
-  const extent = width + 9;
+  const extent = width + 25;
+  const beak = host === 9;
   for (let i = -extent; i < extent; i++) {
     const px = x0 + i,
-      t = i / extent,
-      seam = y0 + curve * (host === 9 ? Math.abs(t) : t * t);
-    const lift = smile * 2.7 * Math.sin(t * Math.PI) ** 2;
+      t = Math.min(1, Math.abs(i / width));
+    const seam = y0 - curve * (beak ? Math.min(1, t * 1.45) ** 0.6 : t ** 3);
+    const lift = smile * (beak ? 2 : 7) * Math.sin((i / extent) * Math.PI) ** 2;
     const gap =
       jaw *
-      Math.min(11, width * 0.45) *
+      Math.min(host === 5 ? 16 : 28, width * 0.42) *
       Math.max(0, 1 - (i / (width * (1 - round * 0.24))) ** 2) ** 1.4;
     const a = seam - lift - gap * 0.12,
       b = a + gap;
-    c.fillStyle = "#33171a";
+    const chin = host === 6 ? 53 : 68;
+    c.fillStyle = "#2e1117";
     c.fillRect(px, a, 1, gap);
+    if (!beak && gap > 6) {
+      c.fillStyle = "#853e46";
+      c.fillRect(px, b - gap * 0.22, 1, gap * 0.22);
+    }
     c.drawImage(
       img,
       px,
-      seam - 16,
+      seam - 44,
       1,
-      16,
+      44,
       px,
-      seam - 16,
+      seam - 44,
       1,
-      a - seam + 16 + 0.35,
+      a - seam + 44 + 0.35,
     );
-    c.drawImage(img, px, seam, 1, 28, px, b, 1, seam + 28 - b + 0.35);
+    c.drawImage(img, px, seam, 1, chin, px, b, 1, seam + chin - b + 0.35);
   }
 }
 export default function SageFace({
@@ -223,8 +248,8 @@ export default function SageFace({
   mood: Mood;
   sample: RefObject<() => Pose>;
 }) {
-  const square = host !== 7;
-  const box = square ? portraitBox : sheepBox;
+  const customRig = host !== 7;
+  const box = customRig ? portraitBox : sheepBox;
   const canvas = useRef<HTMLCanvasElement>(null),
     target = useRef(mood);
   useEffect(() => {
@@ -269,7 +294,7 @@ export default function SageFace({
       if (shut !== blink) dirty = true;
       blink = shut;
       if (!dirty) return;
-      if (square)
+      if (customRig)
         drawPortrait(
           c,
           img,
@@ -287,13 +312,13 @@ export default function SageFace({
     img.onload = () => {
       if (!stopped) id = requestAnimationFrame(animate);
     };
-    img.src = square ? "/" + host + ".webp" : "/master.webp";
+    img.src = portraitUrl(host);
     return () => {
       stopped = true;
       cancelAnimationFrame(id);
       c.resetTransform();
     };
-  }, [sample, host, box, square]);
+  }, [sample, host, box, customRig]);
   return (
     <canvas
       className="sageFace"
@@ -302,10 +327,10 @@ export default function SageFace({
       width={box.w}
       height={box.h}
       style={{
-        left: (box.x / (square ? 362 : 1122)) * 100 + "%",
-        top: (box.y / (square ? 362 : 1402)) * 100 + "%",
-        width: (box.w / (square ? 362 : 1122)) * 100 + "%",
-        height: (box.h / (square ? 362 : 1402)) * 100 + "%",
+        left: (box.x / 1122) * 100 + "%",
+        top: (box.y / 1402) * 100 + "%",
+        width: (box.w / 1122) * 100 + "%",
+        height: (box.h / 1402) * 100 + "%",
       }}
     />
   );

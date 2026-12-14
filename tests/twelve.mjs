@@ -71,7 +71,42 @@ try {
           await page.locator("h1").first().innerText(),
           signs[i] + "大师",
         );
-        await page.screenshot({ path: "/tmp/z" + i + ".jpg" });
+        for (const [width, height] of [
+          [320, 568],
+          [390, 844],
+          [1440, 900],
+        ]) {
+          await page.setViewportSize({ width, height });
+          const metrics = await page.locator(".sage").evaluate((node) => {
+            const r = node.getBoundingClientRect(),
+              panel = document
+                .querySelector(".counsel")
+                .getBoundingClientRect();
+            return {
+              image: getComputedStyle(node).backgroundImage,
+              ratio: r.width / r.height,
+              broochVisible:
+                r.top + 0.79 * r.height <
+                Math.min(
+                  innerHeight,
+                  panel.left > r.x + r.width * 0.7 ? innerHeight : panel.top,
+                ),
+            };
+          });
+          assert.ok(
+            metrics.image.includes(
+              i === 7 ? "/master.webp" : "/masters/" + i + ".webp",
+            ),
+          );
+          assert.ok(
+            Math.abs(metrics.ratio - 0.8) < 0.02 && metrics.broochVisible,
+            JSON.stringify({ i, width, metrics }),
+          );
+          await page.screenshot({
+            path: "/tmp/portrait-" + width + "-" + i + ".jpg",
+          });
+        }
+        await page.setViewportSize({ width: 390, height: 844 });
         const next = (i + 1) % 12;
         await page
           .locator(".counsel form input")

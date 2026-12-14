@@ -23,7 +23,7 @@ import {
   blankBirth,
   type Birth,
 } from "../lib/birth-talk";
-import SageFace from "./sage-face";
+import SageFace, { portraitUrl, gemPosition } from "./sage-face";
 import { useVoice } from "./use-voice";
 import { feeling, farewells, corrected } from "../lib/performance";
 import { useState, useRef, useEffect } from "react";
@@ -465,29 +465,22 @@ export default function Master({
         (speaking ? " speaking" : "")
       }
     >
-      <div className="skyArt" aria-hidden="true">
+      <div
+        className="skyArt"
+        aria-hidden="true"
+        style={
+          {
+            "--master-art": "url(" + portraitUrl(host) + ")",
+          } as React.CSSProperties
+        }
+      >
         <div
           key={host}
           className="sage"
-          style={
-            host !== 7
-              ? { backgroundImage: "url(/" + host + ".webp)" }
-              : undefined
-          }
+          style={{ backgroundImage: "var(--master-art)" }}
         >
-          <SageFace key={host} host={host} mood={mood} sample={voice.sample} />
-          <i
-            className="gem"
-            style={
-              host !== 7
-                ? {
-                    top:
-                      [24, 19, 21, 26, 21, 19, 18, 0, 20, 22, 20, 21][host] +
-                      "%",
-                  }
-                : undefined
-            }
-          />
+          <SageFace host={host} mood={mood} sample={voice.sample} />
+          <i className="gem" style={gemPosition(host)} />
           <div className="wheel" />
         </div>
         {Array.from({ length: 28 }, (_, i) => (
