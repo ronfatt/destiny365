@@ -27,7 +27,8 @@ try {
     });
     await button("事业与工作");
     await button("好，按我的生日看");
-    await button("公历（阳历）");
+    await page.getByPlaceholder(/1991年6月17日/).waitFor();
+    assert.equal(await page.getByText(/公历（阳历）|农历（阴历）/).count(), 0);
     await reply("1991年");
     await reply("2月29日");
     await page.locator(".birthTalk [role=alert]").waitFor();
@@ -48,6 +49,8 @@ try {
     await page.locator(".chartActive").waitFor();
     const turn = requests.find((x) => x.op === "mentor").v;
     assert.equal(turn.birthSession.birth, "1991-06-17");
+    assert.equal(turn.birthSession.lunar, false);
+    assert.equal(turn.birthSession.leap, false);
     assert.equal(turn.birthSession.time, "15:30");
     assert(turn.profileConsent);
     assert.equal(turn.history.length, 0);
@@ -64,8 +67,9 @@ try {
     await button("清除并重新聊");
     await button("整体运程");
     await button("好，按我的生日看");
-    await button("农历（阴历）");
-    await reply("1991年八月十五");
+    await reply("农历1991年八月十五");
+    await page.locator(".birthTalk [role=alert]").waitFor();
+    await reply("1991-08-15");
     await button("不知道出生时间");
     await button("新加坡");
     await button("确认，看看我的2027年");

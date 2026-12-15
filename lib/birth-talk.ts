@@ -32,9 +32,8 @@ export const invitation = {
 };
 export const ask = {
   offer: "愿意让我结合你的出生资料，把刚才这件事再往深处看一看吗？",
-  calendar: "好，我们慢慢来。家里记下的生日，是按公历还是农历？",
-  year: "你是哪一年出生的？先告诉我年份就好。",
-  date: "那一年，你是几月几日来到这个世界的？",
+  year: "你的出生年月日是哪一天？告诉我平时填的公历生日就好。",
+  date: "那你是几月几日出生的？",
   time: "那天，你大约几点出生？记得具体时间就告诉我，只知道时辰也可以。不记得也没关系。",
   hours: "还记得家里说的是哪个时辰吗？子时跨过午夜，我把它分开了。",
   zone: "你出生时用的是哪里的钟表时间？我想把当时的时差也算进去。",
@@ -116,29 +115,35 @@ export function birthLike(raw: string) {
   );
 }
 export function readDate(raw: string, base: Birth) {
+  if (
+    /农历|陰曆|農曆|阴历|闰|閏|正月|腊月|冬月|初[一二三四五六七八九十0-9]/.test(
+      raw,
+    )
+  )
+    return;
   const s = digits(raw);
   const m =
     s.match(
-      /(?:(19\d{2}|20\d{2})(?:年|[-./]))?(闰?)(\d{1,2})(?:月|[-./])(\d{1,2})(?:日|号)?/,
-    ) || s.match(/^(19\d{2}|20\d{2})()(\d{2})(\d{2})$/);
+      /(?:(19\d{2}|20\d{2})(?:年|[-./]))?(\d{1,2})(?:月|[-./])(\d{1,2})(?:日|号)?/,
+    ) || s.match(/^(19\d{2}|20\d{2})(\d{2})(\d{2})$/);
   if (!m) return;
   const y = Number(m[1] || base.birth.slice(0, 4)),
-    mo = Number(m[3]),
-    d = Number(m[4]);
-  const lunar = /农历|阴历|闰/.test(s) || (!/公历|阳历/.test(s) && base.lunar);
+    mo = Number(m[2]),
+    d = Number(m[3]);
+
   if (
     y < 1901 ||
     y > new Date().getFullYear() ||
     mo < 1 ||
     mo > 12 ||
     d < 1 ||
-    d > (lunar ? 30 : new Date(Date.UTC(y, mo, 0)).getUTCDate())
+    d > new Date(Date.UTC(y, mo, 0)).getUTCDate()
   )
     return;
   return {
     ...base,
-    lunar,
-    leap: !!m[2],
+    lunar: false,
+    leap: false,
     birth: y + "-" + pad(mo) + "-" + pad(d),
   };
 }

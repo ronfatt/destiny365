@@ -276,9 +276,9 @@ export default function Master({
           parsed
             ? {
                 ...begin(topic, "time", parsed),
-                echo: (parsed.lunar ? "农历 " : "公历 ") + parsed.birth,
+                echo: "公历 " + parsed.birth,
               }
-            : begin(topic, "calendar"),
+            : begin(topic, "year"),
         );
         return;
       }
@@ -616,7 +616,7 @@ export default function Master({
                   onClick={() => {
                     invite(undefined);
                     if (offer.fromDate !== undefined)
-                      askBirth(begin(offer.q, "calendar"));
+                      askBirth(begin(offer.q, "year"));
                     else {
                       stateSign(undefined);
                       setSign(initialHost);
@@ -792,7 +792,7 @@ export default function Master({
                       </span>
                       <button
                         onClick={() =>
-                          askBirth(begin(last.q || "整体运程", "calendar"))
+                          askBirth(begin(last.q || "整体运程", "year"))
                         }
                       >
                         更正

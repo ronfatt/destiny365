@@ -128,7 +128,7 @@ export function greetingFor(n: Host) {
 }
 export const stay = "好，那就由我陪你看。你最想先聊哪一件事？";
 export const discrepancy =
-  "咦，按农历新年划分，你的生日和刚才说的生肖对不上。要不要再核对一下公历和农历？如果日期没错，我们就按生日继续。";
+  "咦，按农历新年划分，你的生日和刚才说的生肖对不上。要不要再核对一下出生年月日？如果日期没错，我们就按生日继续。";
 export function arrival(a: Host, b: Host) {
   if (a === 7 && b === 8)
     return "羊老兄，茶给你留着！我来陪这位朋友找找新路子。你想先聊哪件事？";

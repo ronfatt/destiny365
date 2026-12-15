@@ -66,10 +66,8 @@ export default function BirthTalk({
       s = digits(x);
     if (step === "offer") {
       if (x === "用已有档案") return confirm(null);
-      return next("calendar", "好，按我的生日看");
+      return next("year", x);
     }
-    if (step === "calendar")
-      return next("year", x, { ...v, lunar: x.startsWith("农") });
     if (
       step === "year" &&
       /^(?:我在|我是)?(?:19|20)\d\d年?(?:生的|出生|生)?$/.test(s)
@@ -84,14 +82,10 @@ export default function BirthTalk({
       if (!d)
         return bad(
           step === "year"
-            ? "告诉我四位数年份就好，比如 1991。"
+            ? "请按公历填写有效的出生年月日，比如 1991年6月17日。"
             : "这个日期好像不对，再看看月份和日子好吗？",
         );
-      return next(
-        "time",
-        (d.lunar ? "农历 " : "公历 ") + (d.leap ? "闰月 " : "") + d.birth,
-        d,
-      );
+      return next("time", "公历 " + d.birth, d);
     }
     if (step === "time" || step === "hours") {
       if (x === "我只记得时辰" || x === "子时") return next("hours", x);
@@ -123,7 +117,6 @@ export default function BirthTalk({
       ...(hasChart ? ["用已有档案"] : []),
       hasChart ? "这次用另一个生日" : "好，按我的生日看",
     ],
-    calendar: ["公历（阳历）", "农历（阴历）"],
     year: [],
     date: [],
     time: ["我只记得时辰", "不知道出生时间"],
@@ -133,8 +126,8 @@ export default function BirthTalk({
     review: ["确认，看看我的" + year + "年"],
   };
   const placeholder: Partial<Record<Step, string>> = {
-    year: "比如 1991，也可以说完整生日",
-    date: v.lunar ? "比如 八月十五，闰月请写闰" : "比如 6月17日",
+    year: "比如 1991年6月17日 或 1991-06-17",
+    date: "比如 6月17日",
     time: "比如 15:30 或 下午三点半",
     zone: "其他城市或时区，如 Asia/Tokyo",
   };
@@ -153,7 +146,7 @@ export default function BirthTalk({
       {step === "review" && (
         <>
           <div className="birthReview">
-            {v.lunar ? "农历" : "公历"} {v.birth} {v.leap ? "（闰月）" : ""} ·{" "}
+            公历 {v.birth} ·{" "}
             {v.time
               ? v.approximate
                 ? hours[Math.floor((+v.time.slice(0, 2) + 1) / 2)]
@@ -222,7 +215,7 @@ export default function BirthTalk({
         {step === "review" && (
           <button
             disabled={busy}
-            onClick={() => update(begin(current.topic, "calendar"))}
+            onClick={() => update(begin(current.topic, "year"))}
           >
             重新说一次
           </button>
