@@ -35,6 +35,27 @@ export default function Home({
   first: Day[];
   initial: number;
 }) {
+  const [large, setLarge] = useState(false);
+  useEffect(() => {
+    try {
+      setLarge(localStorage.getItem("destiny-large-text") === "on");
+    } catch {}
+  }, []);
+  const readingControl = (
+    <button
+      className="readingControl"
+      aria-label="大字模式"
+      aria-pressed={large}
+      onClick={() => {
+        setLarge(!large);
+        try {
+          localStorage.setItem("destiny-large-text", large ? "off" : "on");
+        } catch {}
+      }}
+    >
+      {large ? "标准字" : "大字"}
+    </button>
+  );
   const [quick, Quick] = useState<false | number>(false);
   const [speaker, speakerName] = useState("");
   const [data, set] = useState<View>(),
@@ -184,6 +205,7 @@ export default function Home({
           <Master
             key={entry}
             initialHost={entry}
+            readingControl={readingControl}
             call={call}
             data={data}
             error={error}
@@ -197,7 +219,11 @@ export default function Home({
           />
         </div>
       )}
-      <div className="zodiacApp" hidden={master && quick === false}>
+      <div
+        data-large={large}
+        className="zodiacApp"
+        hidden={master && quick === false}
+      >
         <header className="appbar">
           <div className="wrap bar">
             <a
@@ -232,6 +258,7 @@ export default function Home({
               <button aria-label="环境音" aria-pressed={sound} onClick={music}>
                 {sound ? <Volume2 /> : <VolumeX />}
               </button>
+              {readingControl}
               <button className="profile" onClick={() => show("我的旅程")}>
                 <span>
                   {state?.joined ? (
@@ -240,7 +267,9 @@ export default function Home({
                     <UserRound />
                   )}
                 </span>
-                {state?.profile.nick?.slice(0, 5) || "我的"}
+                <span className="profileName">
+                  {state?.profile.nick?.slice(0, 5) || "我的"}
+                </span>
                 <ChevronDown />
               </button>
             </div>
@@ -281,7 +310,9 @@ export default function Home({
                       <img src={"/" + i + ".webp"} alt="" />
                       <div>
                         <strong>{signs[i]}</strong>
-                        <span>{"与" + signs[i] + "大师聊聊"}</span>
+                        <span>
+                          <i className="animalVerb">与{signs[i]}大师</i>聊聊
+                        </span>
                         <ChevronRight />
                       </div>
                     </button>

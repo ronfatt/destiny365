@@ -126,7 +126,7 @@ export default function BirthTalk({
     review: ["确认，看看我的" + year + "年"],
   };
   const placeholder: Partial<Record<Step, string>> = {
-    year: "比如 1991年6月17日 或 1991-06-17",
+    year: "比如 1991年6月17日",
     date: "比如 6月17日",
     time: "比如 15:30 或 下午三点半",
     zone: "其他城市或时区，如 Asia/Tokyo",

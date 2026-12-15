@@ -13,7 +13,7 @@ html {
 body {
   color: #f5efe4;
   font:
-    15px/1.65 system-ui,
+    1.0625rem/1.75 system-ui,
     sans-serif;
   background: radial-gradient(ellipse at 30% 45%, #101c32, transparent 50%);
 }
@@ -56,7 +56,7 @@ svg {
   margin: auto;
 }
 .brand {
-  font: 500 clamp(19px, 1.65vw, 26px) var(--roman);
+  font: 500 clamp(1.3125rem, calc(1.65vw + 0.125rem), 1.75rem) var(--roman);
   letter-spacing: 1px;
   gap: 6px;
   color: #fae7bf;
@@ -72,7 +72,7 @@ em {
   color: var(--gold);
   font-style: normal;
   letter-spacing: 0.16em;
-  font-size: 13px;
+  font-size: 0.9375rem;
 }
 h2,
 h3,
@@ -81,7 +81,7 @@ strong {
   font-weight: 500;
 }
 h2 {
-  font-size: clamp(28px, 2.45vw, 48px);
+  font-size: clamp(1.875rem, calc(2.45vw + 0.125rem), 3.125rem);
   letter-spacing: 0.07em;
   margin: 8px 0 22px;
 }
@@ -90,7 +90,7 @@ h2 {
   min-height: 52px;
   padding: 0 24px;
   letter-spacing: 0.04em;
-  font-size: 16px;
+  font-size: 1.125rem;
   gap: 11px;
   border-radius: 8px;
 }
@@ -106,7 +106,7 @@ h2 {
 }
 small {
   display: block;
-  font-size: 12px;
+  font-size: 0.875rem;
   letter-spacing: 0.13em;
   color: #d5d9df;
 }
@@ -132,7 +132,7 @@ footer {
 footer {
   text-align: center;
   color: #b1bbcc;
-  font-size: 13px;
+  font-size: 0.9375rem;
   margin-top: 60px;
   padding: 32px 0;
 }
@@ -167,11 +167,11 @@ article {
   padding: 6px;
 }
 article h2 {
-  font-size: 28px;
+  font-size: 1.875rem;
   margin: 12px 0;
 }
 article h3 {
-  font-size: 21px;
+  font-size: 1.4375rem;
   margin: 18px 0 8px;
   color: #f9dfac;
 }
@@ -290,7 +290,7 @@ progress {
     padding: 0 16px 22px;
   }
   article h2 {
-    font-size: 24px;
+    font-size: 1.625rem;
   }
   .choices,
   .gridbox,
@@ -300,20 +300,20 @@ progress {
   article .choices button,
   article .gridbox button {
     padding: 8px;
-    font-size: 13px;
+    font-size: 0.9375rem;
   }
   .gridbox small {
-    font-size: 11px;
+    font-size: 0.875rem;
     letter-spacing: 0;
   }
   .feature {
     height: 180px;
   }
   .row {
-    font-size: 14px;
+    font-size: 1rem;
   }
   .calendar small {
-    font-size: 10px;
+    font-size: 0.875rem;
   }
 }
 @media (prefers-reduced-motion: reduce), (update: slow) {
@@ -437,7 +437,7 @@ button:disabled {
   gap: 10px;
   color: #f5e4c4;
 }
-.profile span {
+.profile span:first-child {
   width: 35px;
   height: 35px;
   display: grid;
@@ -467,7 +467,7 @@ button:disabled {
   text-shadow: 0 2px 14px #0009;
 }
 .dateLabel {
-  font-size: clamp(14px, 1vw, 18px);
+  font-size: clamp(1rem, calc(1vw + 0.125rem), 1.25rem);
   letter-spacing: 0.07em;
   color: #f3d59f;
   gap: 10px;
@@ -483,7 +483,7 @@ button:disabled {
 }
 .welcome h1,
 .signHero h1 {
-  font: 500 clamp(30px, 3.13vw, 54px)/1.5 var(--serif);
+  font: 500 clamp(2rem, calc(3.13vw + 0.125rem), 3.5rem)/1.5 var(--serif);
   letter-spacing: 0.05em;
   margin: 13px 0;
 }
@@ -491,7 +491,7 @@ button:disabled {
   color: #ffe0a7;
 }
 .welcome p {
-  font-size: clamp(15px, 1.16vw, 19px);
+  font-size: clamp(1.0625rem, calc(1.16vw + 0.125rem), 1.3125rem);
   letter-spacing: 0.12em;
   color: #dee5ef;
 }
@@ -505,7 +505,7 @@ button:disabled {
   padding: 17px 0 28px;
 }
 .chooseTitle h2 {
-  font-size: clamp(23px, 1.96vw, 33px);
+  font-size: clamp(1.5625rem, calc(1.96vw + 0.125rem), 2.1875rem);
   letter-spacing: 0.16em;
   margin: 0;
   color: #ffebc6;
@@ -520,7 +520,7 @@ button:disabled {
 .chooseTitle i:after {
   content: "✦";
   color: #e4be79;
-  font: 17px/1 serif;
+  font: 1.1875rem/1 serif;
   position: absolute;
   right: -5px;
   top: -8px;
@@ -532,7 +532,7 @@ button:disabled {
 .chooseTitle button {
   position: absolute;
   right: 0;
-  font-size: 14px;
+  font-size: 1rem;
   color: #deccab;
   gap: 6px;
   border: 1px solid #bca37355;
@@ -578,12 +578,12 @@ button:disabled {
   text-shadow: 0 1px 8px #0008;
 }
 .animal strong {
-  font-size: clamp(24px, 2.03vw, 34px);
+  font-size: clamp(1.625rem, calc(2.03vw + 0.125rem), 2.25rem);
   line-height: 1.13;
   color: #fff1cd;
 }
 .animal span {
-  font-size: clamp(13px, 1vw, 17px);
+  font-size: clamp(0.9375rem, calc(1vw + 0.125rem), 1.1875rem);
   letter-spacing: 0.07em;
   color: #ebd4ad;
   line-height: 1.25;
@@ -612,7 +612,7 @@ button:disabled {
   margin: 0 auto;
   padding: 22px 0;
   color: #acb7cc;
-  font-size: 12px;
+  font-size: 0.875rem;
   letter-spacing: 0.07em;
 }
 .analysis {
@@ -649,14 +649,14 @@ button:disabled {
   text-wrap: pretty;
 }
 .signHero em {
-  font-size: 18px;
+  font-size: 1.25rem;
 }
 .signHero h1 {
-  font-size: clamp(25px, 2.32vw, 37px);
+  font-size: clamp(1.6875rem, calc(2.32vw + 0.125rem), 2.4375rem);
   color: #ffebc4;
 }
 .analysis p {
-  font-size: 17px;
+  font-size: 1.1875rem;
   line-height: 1.95;
   color: #d7dfeb;
 }
@@ -680,11 +680,11 @@ button:disabled {
   stroke-width: 1.2;
 }
 .analysis h2 {
-  font-size: 24px;
+  font-size: 1.625rem;
   margin: 5px 0 10px;
 }
 .dailyNote small {
-  font-size: 14px;
+  font-size: 1rem;
 }
 .advice > div {
   border-bottom: 1px solid #b4bbc329;
@@ -695,7 +695,7 @@ button:disabled {
 .advice h3 {
   gap: 12px;
   flex-shrink: 0;
-  font-size: 19px;
+  font-size: 1.3125rem;
   align-self: flex-start;
 }
 .advice h3 svg {
@@ -716,7 +716,7 @@ button:disabled {
     padding-left: 12px;
   }
   .bar .brand {
-    font-size: 19px;
+    font-size: 1.3125rem;
   }
   .bar .brand img {
     width: 35px;
@@ -745,9 +745,9 @@ button:disabled {
     display: none;
   }
   .bar nav {
-    font-size: 14px;
+    font-size: 1rem;
   }
-  .bar .profile span {
+  .bar .profile span:first-child {
     display: none;
   }
   .panorama {
@@ -766,7 +766,7 @@ button:disabled {
     width: 92%;
   }
   .bar .brand {
-    font-size: 17px;
+    font-size: 1.1875rem;
     gap: 3px;
   }
   .bar .brand img {
@@ -781,7 +781,7 @@ button:disabled {
     height: 32px;
   }
   .profile {
-    font-size: 13px;
+    font-size: 0.9375rem;
     gap: 5px;
   }
   .profile > svg {
@@ -805,7 +805,7 @@ button:disabled {
     flex: 1;
     flex-direction: column;
     gap: 4px;
-    font-size: 12px;
+    font-size: 0.875rem;
   }
   .bar nav svg {
     display: block;
@@ -830,7 +830,7 @@ button:disabled {
     padding-bottom: 0;
   }
   .welcome h1 {
-    font-size: clamp(23px, 5.9vw, 32px);
+    font-size: clamp(1.5625rem, calc(5.9vw + 0.125rem), 2.125rem);
     line-height: 1.55;
     margin: 10px 0;
     text-shadow: 0 1px 15px #000;
@@ -839,11 +839,11 @@ button:disabled {
     display: block;
   }
   .welcome p {
-    font-size: 12px;
+    font-size: 0.875rem;
     letter-spacing: 0.06em;
   }
   .dateLabel {
-    font-size: 11px;
+    font-size: 0.875rem;
     gap: 5px;
     letter-spacing: 0;
   }
@@ -858,7 +858,7 @@ button:disabled {
     justify-content: space-between;
   }
   .chooseTitle h2 {
-    font-size: 20px;
+    font-size: 1.375rem;
     gap: 9px;
     letter-spacing: 0.07em;
   }
@@ -873,7 +873,7 @@ button:disabled {
     display: none;
   }
   .chooseTitle button {
-    font-size: 12px;
+    font-size: 0.875rem;
     padding: 4px 11px;
   }
   .zodiacs {
@@ -890,10 +890,10 @@ button:disabled {
     gap: 6px;
   }
   .animal strong {
-    font-size: 21px;
+    font-size: 1.4375rem;
   }
   .animal span {
-    font-size: 12px;
+    font-size: 0.875rem;
     margin-bottom: 1px;
   }
   .animal svg {
@@ -918,17 +918,17 @@ button:disabled {
     background: linear-gradient(0deg, #101e35 40%, transparent 74%);
   }
   .analysis p {
-    font-size: 15px;
+    font-size: 1.0625rem;
     line-height: 1.85;
   }
   .signHero p {
     max-width: none;
   }
   .signHero em {
-    font-size: 14px;
+    font-size: 1rem;
   }
   .signHero h1 {
-    font-size: 22px;
+    font-size: 1.5rem;
     margin: 8px 0;
   }
   .dailyNote {
@@ -941,18 +941,18 @@ button:disabled {
     height: 24px;
   }
   .analysis h2 {
-    font-size: 19px;
+    font-size: 1.3125rem;
   }
   .advice > div {
     display: block;
     padding: 15px 0;
   }
   .advice h3 {
-    font-size: 17px;
+    font-size: 1.1875rem;
     margin-bottom: 7px;
   }
   .endActions {
-    font-size: 14px;
+    font-size: 1rem;
   }
   .endActions button:first-child {
     width: 100%;
@@ -979,16 +979,16 @@ button:disabled {
     display: none;
   }
   .dateLabel {
-    font-size: 10px;
+    font-size: 0.875rem;
   }
   .welcome h1 {
-    font-size: 21px;
+    font-size: 1.4375rem;
   }
 }
 .signHero small {
   display: block;
   color: #b9c6dc;
-  font-size: 12px;
+  font-size: 0.875rem;
   margin-top: 14px;
 }
 .analysis .dailyNote {
@@ -1033,29 +1033,29 @@ button:disabled {
   display: flex;
   align-items: center;
   color: var(--tone);
-  font-size: 19px;
+  font-size: 1.3125rem;
 }
 .advice > div p {
   margin: 0;
   line-height: 1.8;
-  font-size: 16px;
+  font-size: 1.125rem;
 }
 .advice .doNow {
   margin-top: auto;
   line-height: 1.7;
   color: #eef2f9;
-  font-size: 15px;
+  font-size: 1.0625rem;
   border-top: 1px solid #ffffff19;
   padding-top: 12px;
 }
 .doNow strong {
   color: var(--tone);
-  font-size: 13px;
+  font-size: 0.9375rem;
   margin-right: 12px;
 }
 .advice button,
 .myPlan button {
-  font-size: 14px;
+  font-size: 1rem;
   color: var(--tone);
   display: inline-flex;
   align-items: center;
@@ -1106,12 +1106,355 @@ dialog .advice {
     padding: 18px;
   }
   .advice > div p {
-    font-size: 15px;
+    font-size: 1.0625rem;
   }
   .analysis .dailyNote {
     padding: 14px;
   }
   .signHero > div {
     background: linear-gradient(0deg, #101e35 48%, transparent 80%);
+  }
+}
+
+/* Keep font scaling relative to the reader's browser preference. */
+html:has(.zodiacApp[data-large="true"]) {
+  font-size: 120%;
+}
+:focus-visible {
+  outline: 3px solid #ffdb91;
+  outline-offset: 3px;
+}
+.settings .readingControl,
+.voiceLabel .readingControl {
+  border: 1px solid #e8c58588;
+  background: #e8c5850e;
+  color: #ffe1a6;
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 600;
+  padding: 6px 13px;
+  border-radius: 24px;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.readingControl[aria-pressed="true"] {
+  background: #ffdda2;
+  color: #112039;
+}
+.settings,
+.bar nav {
+  gap: clamp(10px, 1.65vw, 28px);
+}
+.settings button:first-child,
+.modalhead button {
+  width: 44px;
+  height: 44px;
+}
+.profile,
+.chooseTitle button,
+.backbar button,
+.advice button,
+.endActions button,
+article button {
+  min-height: 44px;
+}
+.profileName {
+  max-width: 5em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.animalVerb {
+  font-style: normal;
+}
+.welcome {
+  height: auto;
+  min-height: clamp(265px, 22vw, 390px);
+  padding-block: 24px;
+}
+.welcome p,
+.analysis p,
+article p {
+  color: #e5edf9;
+}
+.analysis p,
+.advice > div p,
+.advice .doNow,
+article p {
+  font-size: 1.125rem;
+  line-height: 1.85;
+  text-wrap: pretty;
+}
+.dateLabel {
+  flex-wrap: wrap;
+}
+.chooseTitle {
+  gap: 8px;
+}
+.bar .brand,
+.bar nav button,
+.chooseTitle button {
+  white-space: nowrap;
+}
+input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+}
+@media (max-width: 1450px) {
+  .animalVerb {
+    display: none;
+  }
+  .animal div {
+    justify-content: center;
+    gap: 7px;
+    padding-inline: 4%;
+  }
+  .animal svg {
+    margin-left: 0;
+  }
+}
+@media (max-width: 1190px) {
+  .bar {
+    width: 94%;
+  }
+  .bar nav svg,
+  .bar .profile span:first-child {
+    display: none;
+  }
+  .profile {
+    padding-left: 8px;
+    gap: 4px;
+  }
+  .profileName {
+    max-width: 3em;
+  }
+  .bar .brand {
+    font-size: 1.125rem;
+  }
+  .bar nav {
+    font-size: 1rem;
+  }
+  .animal svg {
+    display: none;
+  }
+}
+@media (min-width: 701px) and (max-width: 960px) {
+  .bar {
+    height: auto;
+    flex-wrap: wrap;
+    padding-top: 10px;
+  }
+  .bar nav {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: space-evenly;
+    height: 54px;
+  }
+  .chooseTitle i {
+    width: 40px;
+  }
+}
+@media (max-width: 700px) {
+  .bar {
+    height: 66px;
+    width: 94%;
+  }
+  .settings {
+    gap: 6px;
+  }
+  .settings .readingControl {
+    padding-inline: 10px;
+  }
+  .bar .brand {
+    font-size: 1rem;
+    letter-spacing: 0;
+    gap: 2px;
+  }
+  .bar .brand img {
+    width: 30px;
+    margin-right: 2px;
+  }
+  .profile {
+    border: 0;
+    padding-left: 2px;
+  }
+  .profileName {
+    max-width: 2.8em;
+  }
+  .bar nav {
+    gap: 0;
+  }
+  .bar nav svg {
+    display: block;
+  }
+  .bar nav button {
+    font-size: 0.875rem;
+    letter-spacing: 0;
+  }
+  .welcome {
+    min-height: 224px;
+    padding-block: 20px;
+  }
+  .welcome p {
+    max-width: 75%;
+    font-size: 1rem;
+    text-shadow: 0 2px 4px #000;
+  }
+  .dateLabel {
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+  .chooseTitle button {
+    position: static;
+    flex-shrink: 0;
+    font-size: 0.9375rem;
+  }
+  .chooseTitle h2 {
+    letter-spacing: 0.02em;
+  }
+  .chooseTitle i {
+    display: none;
+  }
+  .animal span {
+    border: 0;
+    letter-spacing: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .animal div {
+    align-items: center;
+    justify-content: flex-end;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0 0 6%;
+    background: linear-gradient(
+      0deg,
+      #050b18 1%,
+      #070e1bdb 24%,
+      transparent 57%
+    );
+  }
+  .animal img {
+    height: 80%;
+  }
+  .animal strong {
+    font-size: 1.5rem;
+  }
+  .animalVerb {
+    display: inline;
+  }
+  .animal {
+    aspect-ratio: 0.73;
+  }
+  .zodiacs {
+    gap: 9px;
+  }
+  .zodiacApp[data-large="true"] .zodiacs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .zodiacApp[data-large="true"] .animal {
+    aspect-ratio: 0.86;
+  }
+  .signHero > div {
+    background: linear-gradient(
+      0deg,
+      #101e35 0 calc(100% - 45vw),
+      transparent 96%
+    );
+  }
+  .backbar,
+  .endActions {
+    justify-content: flex-start;
+    gap: 6px 16px;
+  }
+  .calendar {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  article .calendar button {
+    min-width: 0;
+  }
+  .calendar small {
+    font-size: 0.8125rem;
+  }
+  article .fields {
+    grid-template-columns: 1fr;
+  }
+  article .choices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .gridbox {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .modalhead {
+    padding: 10px 0;
+  }
+  .analysis .dailyNote {
+    align-items: flex-start;
+  }
+  .dailyNote svg {
+    margin-top: 5px;
+  }
+}
+@media (max-width: 420px) {
+  .bar .profile > svg,
+  .settings .profile span:first-child {
+    display: none;
+  }
+  .settings {
+    gap: 3px;
+  }
+  .bar .brand {
+    font-size: 0.94rem;
+  }
+  .profileName {
+    max-width: 2.2em;
+  }
+  .settings .readingControl {
+    padding: 6px 8px;
+  }
+  .zodiacApp[data-large="true"] .brand img {
+    display: none;
+  }
+  .animal span {
+    font-size: 0.875rem;
+  }
+  .welcome p {
+    max-width: 85%;
+  }
+  .zodiacApp[data-large="true"] .dateLabel {
+    font-size: 0.8125rem;
+  }
+  article {
+    padding-inline: 12px;
+  }
+  .zodiacApp[data-large="true"] .chooseTitle h2 {
+    font-size: 1.125rem;
+  }
+}
+@media (max-width: 364px) {
+  .bar .brand img {
+    display: none;
+  }
+  .zodiacApp[data-large="true"] .brand {
+    font-size: 0.8rem;
+  }
+  .animalVerb {
+    display: none;
+  }
+  .animal div {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 6px;
+  }
+  .animal span {
+    padding-bottom: 3px;
+  }
+  .zodiacApp[data-large="true"] .chooseTitle button svg {
+    display: none;
+  }
+  .zodiacApp[data-large="true"] .bar nav button {
+    font-size: 0.8125rem;
   }
 }

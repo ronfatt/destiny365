@@ -136,7 +136,7 @@
 }
 .sanNav span {
   margin: auto;
-  font: 19px var(--roman);
+  font: 1.3125rem var(--roman);
   letter-spacing: 3px;
   color: var(--champ);
 }
@@ -149,7 +149,7 @@
   height: 41px;
   padding: 0 16px;
   color: var(--champ);
-  font-size: 14px;
+  font-size: 1rem;
   pointer-events: auto;
 }
 
@@ -187,12 +187,12 @@
   border-bottom: 1px solid #f6d59536;
 }
 .counsel header small {
-  font-size: 12px;
+  font-size: 0.875rem;
   color: var(--champ);
   letter-spacing: 2px;
 }
 .counsel h1 {
-  font: 500 34px var(--serif);
+  font: 500 2.25rem var(--serif);
   letter-spacing: 0.13em;
   margin: 4px 0;
   color: #ffebc5;
@@ -203,10 +203,11 @@
   align-items: center;
   gap: 6px;
   color: #a0dfce;
-  font-size: 13px;
+  font-size: 0.9375rem;
 }
 .masterWords {
-  font: 500 clamp(19px, 1.44vw, 25px)/1.8 var(--serif);
+  font: 500 clamp(1.3125rem, calc(1.44vw + 0.125rem), 1.6875rem)/1.8
+    var(--serif);
   white-space: pre-line;
   margin: 22px 0;
   animation: reveal 0.5s both;
@@ -246,7 +247,7 @@
   padding: 10px 15px;
   gap: 12px;
   text-align: left;
-  font-size: 16px;
+  font-size: 1.125rem;
 }
 .replies button svg,
 .memory svg {
@@ -282,7 +283,7 @@
   outline: none;
   min-width: 0;
   flex: 1;
-  font-size: 16px;
+  font-size: 1.125rem;
 }
 .counsel form button,
 .goldBtn {
@@ -300,7 +301,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   color: #a8b6ce;
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .aiHint input {
   accent-color: var(--champ);
@@ -309,7 +310,7 @@
 }
 .sanLinks {
   color: var(--champ);
-  font-size: 14px;
+  font-size: 1rem;
   margin: 16px 0;
 }
 .memory,
@@ -326,7 +327,7 @@
 .takeaway button,
 .memory {
   color: var(--champ);
-  font-size: 14px;
+  font-size: 1rem;
 }
 .takeaway button {
   margin-top: 9px;
@@ -383,7 +384,7 @@
   .sanNav button,
   .counsel header button {
     height: 35px;
-    font-size: 13px;
+    font-size: 0.9375rem;
     padding: 0 12px;
   }
 
@@ -407,18 +408,18 @@
     gap: 9px;
   }
   .counsel header small {
-    font-size: 10px;
+    font-size: 0.875rem;
     letter-spacing: 0;
   }
   .counsel h1 {
-    font-size: 23px;
+    font-size: 1.5625rem;
   }
   .presence {
-    font-size: 11px;
+    font-size: 0.875rem;
     max-width: 36%;
   }
   .masterWords {
-    font-size: 17px;
+    font-size: 1.1875rem;
     line-height: 1.7;
     margin: 15px 0;
   }
@@ -427,7 +428,7 @@
   }
   .replies button {
     padding: 9px 11px;
-    font-size: 14px;
+    font-size: 1rem;
     min-height: 45px;
     gap: 7px;
   }
@@ -436,11 +437,11 @@
     padding: 6px 7px 6px 16px;
   }
   .aiHint {
-    font-size: 11px;
+    font-size: 0.875rem;
     gap: 3px;
   }
   .sanLinks {
-    font-size: 13px;
+    font-size: 0.9375rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -477,7 +478,7 @@
 }
 
 .voiceLabel button {
-  font-size: 12px;
+  font-size: 0.875rem;
   letter-spacing: 0.02em;
   color: #efd19b;
   gap: 6px;
@@ -506,7 +507,7 @@
 }
 .whySage {
   color: #bfcde0;
-  font-size: 14px;
+  font-size: 1rem;
   line-height: 1.75;
   margin: 12px 0;
 }
@@ -534,14 +535,14 @@
   border: 1px solid #d9bc8361;
   color: var(--champ);
   width: 100%;
-  font-size: 15px;
+  font-size: 1.0625rem;
   justify-content: start;
 }
 .askPersonal svg:last-child {
   margin-left: auto;
 }
 .birthTalk p {
-  font-size: 14px;
+  font-size: 1rem;
   color: #b3c4d9;
   line-height: 1.8;
   margin: 12px 0 16px;
@@ -565,12 +566,12 @@
   gap: 6px;
 }
 .birthTalk .birthHours button {
-  font-size: 13px;
+  font-size: 0.9375rem;
   padding: 6px;
   min-height: 42px;
 }
 .chartActive {
-  font-size: 13px;
+  font-size: 0.9375rem;
   color: #a9dcca;
 }
 .chartActive button {
@@ -591,7 +592,7 @@
   align-items: center;
   gap: 10px;
   color: #ffdea7;
-  font-size: 14px;
+  font-size: 1rem;
 }
 .pair {
   margin: 1.3rem 0;
@@ -622,7 +623,7 @@
   align-items: center;
   gap: 12px;
   margin-top: 18px;
-  font-size: 14px;
+  font-size: 1rem;
   color: #cbd5e1;
 }
 .duoRelay img {
@@ -651,7 +652,7 @@
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  font-size: 14px;
+  font-size: 1rem;
   color: #f4ebdd;
 }
 .hostPicker img {
@@ -685,7 +686,177 @@
     white-space: nowrap;
   }
   .counsel h1 {
-    font-size: 20px;
+    font-size: 1.375rem;
     margin: 0;
+  }
+}
+
+.counsel .voiceLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+}
+.voiceLabel .readingControl {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.voiceLabel button:not(.readingControl) {
+  text-align: left;
+  padding: 6px 0;
+  min-height: 44px;
+  color: #ffdda2;
+}
+.counsel header button,
+.counsel form button {
+  height: 44px;
+  width: 44px;
+  flex-shrink: 0;
+}
+.counsel form input::placeholder {
+  color: #bdc9d9;
+}
+.counsel form:focus-within {
+  box-shadow: 0 0 0 2px #ffdc9b77;
+}
+.sanLinks button,
+.takeaway button,
+.whySage summary,
+.sanNav button {
+  min-height: 44px;
+}
+.masterWords {
+  line-height: 1.85;
+  color: #fff5e8;
+  text-wrap: pretty;
+}
+.counsel .mineLine {
+  font-size: 1.125rem;
+}
+.aiHint,
+.birthTalk p,
+.whySage p {
+  color: #d3deed;
+}
+.replies button {
+  line-height: 1.55;
+  min-height: 52px;
+  border-color: #b5c7e15c;
+}
+.counsel .replies:not(.initial):not(.birthHours) {
+  grid-template-columns: 1fr;
+}
+.counsel .replies:not(.initial) button {
+  justify-content: space-between;
+  text-align: left;
+}
+.birthTalk .replies:not(.birthHours) button {
+  justify-content: center;
+}
+.counsel .birthHours button {
+  min-height: 48px;
+}
+.counsel .takeaway {
+  line-height: 1.8;
+}
+html:has(.zodiacApp[data-large="true"]) .masterWords {
+  font-family: system-ui, sans-serif;
+  font-weight: 500;
+}
+@media (max-width: 820px) {
+  .sanNav {
+    padding: 7px 3%;
+    gap: 6px;
+  }
+  .sanNav button {
+    padding-inline: 10px;
+    gap: 4px;
+    font-size: 0.9375rem;
+    white-space: nowrap;
+    background: #08142ce8;
+  }
+  .counsel header > div {
+    display: block;
+  }
+  .counsel header small {
+    letter-spacing: 0;
+  }
+  .counsel header h1 {
+    font-size: 1.5rem;
+    margin: 1px 0;
+  }
+  .counsel header {
+    gap: 8px;
+  }
+  .presence {
+    font-size: 0.875rem;
+    text-align: right;
+    line-height: 1.5;
+  }
+  .presence svg {
+    width: 18px;
+  }
+  .masterWords {
+    font-size: 1.25rem;
+    margin: 14px 0 20px;
+  }
+  .counsel .replies.initial {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.4rem), 1fr));
+  }
+  .replies.initial button {
+    gap: 6px;
+    padding-inline: 10px;
+    font-size: 1.0625rem;
+  }
+  .replies.initial svg:last-child {
+    display: none;
+  }
+  .counsel .sanLinks {
+    gap: 2px 12px;
+  }
+  .counsel .sanLinks button {
+    text-align: left;
+  }
+  .counsel .aiHint {
+    line-height: 1.7;
+  }
+  .birthTalk .birthHours {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.6rem), 1fr));
+  }
+  .sanctum .sage {
+    top: 49px;
+  }
+}
+@media (max-width: 410px) {
+  .sanNav button {
+    padding-inline: 8px;
+  }
+  .sanNav button:nth-of-type(2) svg {
+    display: none;
+  }
+  html:has(.zodiacApp[data-large="true"]) .sanNav button {
+    font-size: 0.875rem;
+  }
+  .presence svg {
+    display: none;
+  }
+  .voiceLabel button:not(.readingControl) {
+    letter-spacing: 0;
+    line-height: 1.5;
+  }
+}
+@media (max-width: 359px) {
+  .sanNav button {
+    padding-inline: 6px;
+  }
+  .sanNav button:first-child svg {
+    display: none;
+  }
+  .counsel header small {
+    font-size: 0.8125rem;
+  }
+  .voiceLabel button:not(.readingControl) svg {
+    display: none;
   }
 }

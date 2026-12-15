@@ -84,6 +84,7 @@ type Memory = {
 };
 export default function Master({
   initialHost,
+  readingControl,
   call,
   data,
   error,
@@ -97,6 +98,7 @@ export default function Master({
   busy: boolean;
   back: () => void;
   initialHost: Host;
+  readingControl: React.ReactNode;
   daily: (sign: number, name: string) => void;
 }) {
   const [host, changeHost] = useState(initialHost);
@@ -553,30 +555,35 @@ export default function Master({
               {transcript ? <X /> : <History />}
             </button>
           </header>
-          {!transcript && !pending && (
-            <div className="voiceLabel">
-              {voice.on ? (
-                <button
-                  disabled={voice.stage === "loading"}
-                  onClick={voice.replay}
-                >
-                  <AudioLines />
-                  {voice.label}
-                  {voice.stage === "ready"
-                    ? " · 再听一遍"
-                    : speaking
-                      ? " · 重播"
-                      : ""}
-                </button>
-              ) : (
-                <button disabled={!data} onClick={() => voice.enable(true)}>
-                  <Volume2 />
-                  {service === "device" ? "设备朗读" : service + " 合成语音"} ·
-                  点击试听
-                </button>
-              )}
-            </div>
-          )}
+          <div className="voiceLabel">
+            {!transcript && !pending && (
+              <>
+                {voice.on ? (
+                  <button
+                    disabled={voice.stage === "loading"}
+                    onClick={voice.replay}
+                  >
+                    <AudioLines />
+                    {voice.label}
+                    {voice.stage === "ready"
+                      ? " · 再听一遍"
+                      : speaking
+                        ? " · 重播"
+                        : ""}
+                  </button>
+                ) : (
+                  <button disabled={!data} onClick={() => voice.enable(true)}>
+                    <Volume2 />
+                    {service === "device"
+                      ? "设备朗读"
+                      : service + " 合成语音"}{" "}
+                    · 点击试听
+                  </button>
+                )}
+              </>
+            )}
+            {readingControl}
+          </div>
           {offer && !pending ? (
             <div className="handoff">
               <div className="pair">
